@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>अॅडमिन – भारत सेवा साथी</title>
+<link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F3F5EF;--card:#FFFFFF;--ink:#1B1E23;--soft:#5B6470;--green:#14532D;--saffron:#E8890C;--line:#DCE1D5;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#121613;--card:#1C221E;--ink:#EEF1EC;--soft:#A3ACA5;--green:#4ADE80;--saffron:#F5A43B;--line:#2C342E;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Mukta",system-ui,sans-serif;font-size:18px;line-height:1.5}
+main{max-width:560px;margin:0 auto;padding:20px 16px 40px}
+header{border-left:6px solid var(--saffron);padding-left:14px;margin-bottom:20px}
+h1{font-size:1.8rem;font-weight:800;line-height:1.1;margin:0;color:var(--green)}
+header p{margin:6px 0 0;color:var(--soft)}
+label{display:block;font-weight:600;margin:12px 0 4px}
+input,select{width:100%;padding:12px 14px;font:inherit;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+button{font:inherit;font-weight:800;border:0;border-radius:12px;padding:13px;cursor:pointer;background:var(--green);color:var(--bg);width:100%;margin-top:14px}
+button:disabled{opacity:.5}
+button.ghost{background:transparent;color:var(--soft);border:2px solid var(--line);width:auto;padding:8px 14px;margin:0}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.svc{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px}
+.svc h3{margin:0;font-size:1.1rem}
+.svc .meta{color:var(--soft);font-size:.95rem}
+.earn{margin-top:6px;font-weight:600;color:var(--green)}
+.msg{margin-top:12px;padding:10px 14px;border-radius:10px;display:none}
+.msg.ok{display:block;background:#DCFCE7;color:#14532D}
+.msg.err{display:block;background:#FEE2E2;color:#7F1D1D}
+.hide{display:none}
+.off{opacity:.65}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>अॅडमिन पॅनल</h1>
+<p>सेवेनुसार कमिशन बदला</p>
+</header>
+
+<section id="login">
+<label for="em">ईमेल</label>
+<input id="em" type="email" autocomplete="username">
+<label for="pw">पासवर्ड</label>
+<input id="pw" type="password" autocomplete="current-password">
+<button id="in">लॉगिन</button>
+<div class="msg" id="m1" role="status"></div>
+</section>
+
+<section id="panel" class="hide">
+<div class="top"><span class="meta" style="color:var(--soft)">कमिशन 10% ते 20%</span><button class="ghost" id="out">बाहेर पडा</button></div>
+<div id="list"></div>
+<div class="msg" id="m2" role="status"></div>
+</section>
+</main>
+
+<script>
+const BASE="https://cnsvyhupuiydqqjlymbe.supabase.co";
+const KEY="sb_publishable_TFx-alYKPps6EsXUoPFdhw_0_Jk8nNt";
+let token=null;
+const $=id=>document.getElementById(id);
+function say(id,t,ok){const m=$(id);m.textContent=t;m.className="msg "+(ok?"ok":"err");}
+function hdr(){return {apikey:KEY,Authorization:"Bearer "+token,"Content-Type":"application/json"};}
+function rs(n){return "₹"+(Math.round(n*100)/100).toLocaleString("en-IN");}
+
+$("in").onclick=async()=>{
+ const email=$("em").value.trim(),password=$("pw").value;
+ if(!email||!password)return say("m1","ईमेल आणि पासवर्ड लिहा.");
+ $("in").disabled=true;
+ try{
+  const r=await fetch(BASE+"/auth/v1/token?grant_type=password",{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify({email,password})});
+  if(!r.ok)throw 0;
+  const d=await r.json();token=d.access_token;
+  $("pw").value="";$("m1").className="msg";
+  $("login").classList.add("hide");$("panel").classList.remove("hide");
+  await load();
+ }catch(e){say("m1","ईमेल किंवा पासवर्ड चुकीचा आहे.");}
+ $("in").disabled=false;
+};
+$("out").onclick=()=>{token=null;$("list").innerHTML="";$("panel").classList.add("hide");$("login").classList.remove("hide");};
+
+async function load(){
+ try{
+  const r=await fetch(BASE+"/rest/v1/services?select=id,name,price,commission_percent,active&order=name",{headers:hdr()});
+  if(!r.ok)throw 0;
+  const data=await r.json();const list=$("list");list.innerHTML="";
+  if(!data.length){list.textContent="कोणतीही सेवा सापडली नाही.";return;}
+  data.forEach(s=>list.appendChild(card(s)));
+ }catch(e){say("m2","सेवा लोड झाल्या नाहीत. पुन्हा लॉगिन करा.");}
+}
+
+function card(s){
+ const box=document.createElement("div");box.className="svc"+(s.active?"":" off");
+ const h=document.createElement("h3");h.textContent=s.name;
+ const meta=document.createElement("div");meta.className="meta";meta.textContent="किंमत "+rs(Number(s.price))+(s.active?"":" • बंद आहे");
+ const lab=document.createElement("label");lab.textContent="कमिशन (%)";
+ const sel=document.createElement("select");
+ const cur=Number(s.commission_percent);
+ const vals=[];for(let i=10;i<=20;i++)vals.push(i);
+ if(vals.indexOf(cur)<0)vals.unshift(cur);
+ vals.forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent=v+"%";if(v===cur)o.selected=true;sel.appendChild(o);});
+ const earn=document.createElement("div");earn.className="earn";
+ const upd=()=>{earn.textContent="तुमची कमाई प्रत्येक ऑर्डरवर: "+rs(Number(s.price)*Number(sel.value)/100);};
+ sel.onchange=upd;upd();
+ const b=document.createElement("button");b.textContent="जतन करा";
+ b.onclick=async()=>{
+  b.disabled=true;
+  try{
+   const r=await fetch(BASE+"/rest/v1/services?id=eq."+encodeURIComponent(s.id),{method:"PATCH",headers:{...hdr(),Prefer:"return=representation"},body:JSON.stringify({commission_percent:Number(sel.value)})});
+   if(!r.ok)throw 0;
+   const rows=await r.json();
+   if(!rows.length)throw 1;
+   say("m2",s.name+": कमिशन "+sel.value+"% जतन झाले.",true);
+  }catch(e){say("m2",s.name+": बदल जतन झाला नाही. डेटाबेसची परवानगी तपासा.");}
+  b.disabled=false;
+ };
+ [h,meta,lab,sel,earn,b].forEach(x=>box.appendChild(x));
+ return box;
+}
+</script>
+</body>
+</html>
