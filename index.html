@@ -473,7 +473,8 @@
         dbNote = `<br><small style="color:#15803d;">डेटाबेसमध्ये सेव्ह झाले (orders).</small>`;
       } catch (err) {
         console.warn("Supabase insert failed:", err);
-        dbNote = `<br><small style="color:#b45309;">लोकल सेव्ह झाले; डेटाबेससाठी RLS/कॉलम्स तपासा.</small>`;
+        const shortErr = String(err && err.message ? err.message : err).slice(0, 140);
+        dbNote = `<br><small style="color:#b45309;">लोकल सेव्ह झाले; डेटाबेससाठी RLS/कॉलम्स तपासा (${shortErr}).</small>`;
       }
 
       const waText = encodeURIComponent(
@@ -507,6 +508,15 @@
 
     ownerToggleBtn.addEventListener("click", () => {
       ownerPanel.style.display = ownerPanel.style.display === "block" ? "none" : "block";
+    });
+
+    unlockOrdersBtn.addEventListener("click", () => {
+      if (ownerPinInput.value.trim() !== OWNER_PIN) {
+        ordersContainer.innerHTML = "<p style='font-size:13px;color:#b91c1c;'>चुकीचा PIN!</p>";
+        return;
+      }
+      ordersContainer.dataset.unlocked = "1";
+      renderOrders();
     });
 
     async function renderOrders() {
@@ -591,8 +601,8 @@
               all[idx].status = newStatus;
               all[idx].commission = newCommission;
               localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+              renderOrders();
             }
-            renderOrders();
             return;
           }
 
@@ -603,21 +613,11 @@
             });
             await renderOrders();
           } catch (err) {
-            alert("अपडेट करताना एरर आली: " + err.message);
+            alert("अपडेट करताना अडचण आली: " + (err.message || err));
           }
         });
       });
     }
-
-    unlockOrdersBtn.addEventListener("click", async () => {
-      if (ownerPinInput.value.trim() === OWNER_PIN) {
-        ordersContainer.dataset.unlocked = "1";
-        await renderOrders();
-      } else {
-        ordersSummary.innerHTML = "";
-        ordersContainer.innerHTML = "<p style='font-size:13px;color:#dc2626;'>चुकीचा PIN.</p>";
-      }
-    });
   </script>
 </body>
 </html>
