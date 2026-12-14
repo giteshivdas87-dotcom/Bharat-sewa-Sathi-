@@ -257,3 +257,4 @@ async function sendWhatsAppText(phoneNumberId, token, to, bodyText) {
   return { ok: res.ok, status: res.status, to, response: data };
 }
 // v1
+// v2
