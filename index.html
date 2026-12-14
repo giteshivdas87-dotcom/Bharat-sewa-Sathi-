@@ -25,7 +25,7 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-appl
 .field label{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
 .submit-btn{width:100%;padding:14px;border:none;border-radius:10px;font-size:16px;font-weight:700;color:#fff;background:var(--disabled)}
 .submit-btn.ready{background:var(--accent);cursor:pointer}
-.confirm-box{display:none;margin-top:14px;padding:14px;border-radius:12px;background:#f0fdf4;border:1px solid #4ade80;color:#14532d;font-size:14px;line-height:1.5}
+.confirm-box{display:none;margin-top:14px;padding:14px;border-radius:12px;background:#f0fdf4;border:1px solid #4ade80;color:#14532d;font-size:14px;line-height:1.5;word-break:break-word}
 .wa-btn{display:inline-block;margin-top:10px;padding:10px 14px;background:#16a34a;color:#fff;text-decoration:none;border-radius:8px;font-weight:700;font-size:14px}
 .ledger-card{margin-top:20px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px;overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:13px}
@@ -303,7 +303,7 @@ submitBtn.addEventListener("click", async () => {
   box.style.display = "block";
   addText(box, "strong", "", saved
     ? ("तुमची सेवा विनंती नोंदवली गेली! (" + orderNo + ") कमिशन: ₹" + commission + ", पुरवठादार पेमेंट: ₹" + payout + ", पुरवठादार: " + providerText)
-    : ("विनंती सेव्ह झाली नाही" + (errDetail ? ": " + errDetail : ". कृपया WhatsApp वर पाठवा.")));
+    : ("विनंती सेव्ह झाली नाही -> " + (errDetail || "कृपया WhatsApp वर पाठवा.")));
   box.appendChild(document.createElement("br"));
   const a = addText(box, "a", "wa-btn", "WhatsApp वर तपशील पाठवा");
   a.href = "https://wa.me/" + OWNER_WHATSAPP + "?text=" + encodeURIComponent(text);
