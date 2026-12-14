@@ -148,37 +148,4 @@ submitBtn.addEventListener("click", async () => {
 });
 </script>
 </body>
-</html>itemEl.querySelector(".status-select");
-        const commEl = itemEl.querySelector(".comm-input");
-        const saveBtn = itemEl.querySelector(".save-row-btn");
-
-        saveBtn.addEventListener("click", async () => {
-          const newStatus = selectEl.value;
-          const newCommission = Number(commEl.value) || 0;
-
-          if (!fromDb || !rowId) {
-            const all = getLocalOrders();
-            if (all[idx]) {
-              all[idx].status = newStatus;
-              all[idx].commission = newCommission;
-              localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
-              renderOrders();
-            }
-            return;
-          }
-
-          try {
-            await updateOrderSupabase(rowId, {
-              status: newStatus,
-              commission: newCommission
-            });
-            await renderOrders();
-          } catch (err) {
-            alert("अपडेट करताना अडचण आली: " + (err.message || err));
-          }
-        });
-      });
-    }
-  </script>
-</body>
 </html>
