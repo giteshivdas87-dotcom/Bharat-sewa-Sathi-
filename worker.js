@@ -4,6 +4,7 @@ export default {
       "Access-Control-Allow-Origin": "*",
       "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type, Authorization",
+      "Content-Type": "application/json; charset=utf-8",
     };
 
     if (request.method === "OPTIONS") {
@@ -14,106 +15,100 @@ export default {
       return new Response(
         JSON.stringify({
           ok: true,
-          service: "bharat-sewa-sathi-api",
-          status: "ready",
+          app: "Bharat Sewa Sathi API",
+          status: "running",
         }),
-        {
-          status: 200,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
+        { status: 200, headers: corsHeaders }
       );
     }
 
     if (request.method !== "POST") {
-      return new Response(JSON.stringify({ error: "Method not allowed" }), {
-        status: 405,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return new Response(
+        JSON.stringify({ ok: false, error: "फक्त POST किंवा GET विनंती मान्य आहे." }),
+        { status: 405, headers: corsHeaders }
+      );
     }
 
     try {
       const body = await request.json();
-      const bookingId = body.id || body.booking_id;
-      const bookingCode = body.booking_code;
+      const bookingId = body.id || body.booking_id || null;
+      const bookingCode = body.booking_code || null;
+      const paymentStatus = body.payment_status || "paid";
+      const utrNumber = body.utr_number || body.utr || null;
 
       if (!bookingId && !bookingCode) {
         return new Response(
-          JSON.stringify({ error: "id किंवा booking_code आवश्यक आहे." }),
-          {
-            status: 400,
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
-          }
+          JSON.stringify({
+            ok: false,
+            error: "id किंवा booking_code आवश्यक आहे.",
+          }),
+          { status: 400, headers: corsHeaders }
         );
       }
 
-      const requiredEnv = [
-        "PHONE_NUMBER_ID",
-        "WHATSAPP_TOKEN",
-        "SUPABASE_URL",
-        "SUPABASE_SERVICE_ROLE_KEY",
-      ];
-      for (const key of requiredEnv) {
-        if (!env[key]) {
-          return new Response(
-            JSON.stringify({ error: `Missing environment secret: ${key}` }),
-            {
-              status: 500,
-              headers: { ...corsHeaders, "Content-Type": "application/json" },
-            }
-          );
-        }
+      if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) {
+        return new Response(
+          JSON.stringify({
+            ok: false,
+            error: "Cloudflare Secret मध्ये SUPABASE_URL किंवा SUPABASE_SERVICE_ROLE_KEY सेट नाही.",
+          }),
+          { status: 500, headers: corsHeaders }
+        );
       }
 
-      const supabaseBase = env.SUPABASE_URL.replace(/\/+$/, "");
-      const filter = bookingId
+      // १. Supabase मधून बुकिंग रेकॉर्ड मिळवणे
+      const filterQuery = bookingId
         ? `id=eq.${encodeURIComponent(bookingId)}`
         : `booking_code=eq.${encodeURIComponent(bookingCode)}`;
 
-      const selectUrl = `${supabaseBase}/rest/v1/service_bookings?${filter}&select=*&limit=1`;
-      const sbRes = await fetch(selectUrl, {
+      const getUrl = `${env.SUPABASE_URL}/rest/v1/service_bookings?${filterQuery}&select=*`;
+      const getRes = await fetch(getUrl, {
+        method: "GET",
         headers: {
           apikey: env.SUPABASE_SERVICE_ROLE_KEY,
           Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+          "Content-Type": "application/json",
         },
       });
 
-      const rows = await sbRes.json();
-      if (!sbRes.ok || !Array.isArray(rows) || rows.length === 0) {
+      const bookings = await getRes.json();
+      if (!getRes.ok || !Array.isArray(bookings) || bookings.length === 0) {
         return new Response(
           JSON.stringify({
-            error: "service_bookings मध्ये रेकॉर्ड सापडला नाही.",
-            details: rows,
+            ok: false,
+            error: "बुकिंग रेकॉर्ड सापडला नाही.",
+            details: bookings,
           }),
-          {
-            status: 404,
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
-          }
+          { status: 404, headers: corsHeaders }
         );
       }
 
-      const booking = rows[0];
+      const booking = bookings[0];
+
+      // २. एकूण रकमेवर २०% कमिशन आणि ८०% पुरवठादार वाटा मोजणे
       const totalAmount = Number(
-        booking.total_amount ?? booking.amount ?? booking.price ?? 0
+        body.total_amount ?? booking.total_amount ?? 0
       );
+      const commissionRate = 20;
+      const commissionAmount = Number(((totalAmount * 20) / 100).toFixed(2));
+      const providerPayout = Number((totalAmount - commissionAmount).toFixed(2));
+      const paidAt = new Date().toISOString();
 
-      if (!Number.isFinite(totalAmount) || totalAmount <= 0) {
-        return new Response(
-          JSON.stringify({
-            error: "रेकॉर्डमधील रक्कम (total_amount / amount) वैध नाही.",
-          }),
-          {
-            status: 400,
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
-          }
-        );
+      // ३. Supabase मधील service_bookings अपडेट करणे
+      const updatePayload = {
+        total_amount: totalAmount,
+        commission_rate: commissionRate,
+        commission_amount: commissionAmount,
+        provider_payout: providerPayout,
+        payment_status: paymentStatus,
+        paid_at: paymentStatus === "paid" ? paidAt : booking.paid_at,
+      };
+
+      if (utrNumber) {
+        updatePayload.utr_number = utrNumber;
       }
 
-      const platformCommission = Number((totalAmount * 0.2).toFixed(2));
-      const providerPayout = Number((totalAmount - platformCommission).toFixed(2));
-      const nextPaymentStatus =
-        body.payment_status || booking.payment_status || "paid";
-
-      const patchUrl = `${supabaseBase}/rest/v1/service_bookings?id=eq.${encodeURIComponent(
+      const patchUrl = `${env.SUPABASE_URL}/rest/v1/service_bookings?id=eq.${encodeURIComponent(
         booking.id
       )}`;
       const patchRes = await fetch(patchUrl, {
@@ -124,139 +119,118 @@ export default {
           "Content-Type": "application/json",
           Prefer: "return=representation",
         },
-        body: JSON.stringify({
-          payment_status: nextPaymentStatus,
-          platform_commission: platformCommission,
-          provider_payout: providerPayout,
-        }),
+        body: JSON.stringify(updatePayload),
       });
 
       const updatedRows = await patchRes.json();
       if (!patchRes.ok) {
         return new Response(
           JSON.stringify({
-            error: "Supabase रेकॉर्ड अपडेट करता आला नाही.",
+            ok: false,
+            error: "Supabase मध्ये रेकॉर्ड अपडेट करताना त्रुटी आली.",
             details: updatedRows,
           }),
-          {
-            status: 500,
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
-          }
+          { status: 500, headers: corsHeaders }
         );
       }
 
-      const codeText = booking.booking_code || booking.id;
-      const serviceText =
-        booking.service_name ||
-        booking.service_type ||
-        booking.category ||
-        "सेवा";
-      const customerName = booking.customer_name || "ग्राहक";
-      const providerName = booking.provider_name || "पुरवठादार";
-      const locationText = booking.location || booking.address || "";
+      // ४. Meta WhatsApp Cloud API द्वारे मराठी मेसेज (कमिशनचा उल्लेख न करता)
+      let whatsappSent = false;
+      let whatsappResponse = null;
 
-      const customerPhone = normalizeIndianPhone(
-        booking.customer_phone || booking.phone || body.customer_phone
-      );
-      const providerPhone = normalizeIndianPhone(
-        booking.provider_phone || body.provider_phone
+      const targetPhone = formatIndianPhone(
+        body.phone ||
+          body.customer_phone ||
+          booking.customer_phone ||
+          booking.phone ||
+          env.TEST_WHATSAPP_PHONE
       );
 
-      const whatsappResults = {};
+      if (
+        paymentStatus === "paid" &&
+        env.WHATSAPP_PHONE_NUMBER_ID &&
+        env.WHATSAPP_ACCESS_TOKEN &&
+        targetPhone
+      ) {
+        const serviceName =
+          booking.service_name || booking.service_type || "सेवा";
+        const codeText = booking.booking_code || booking.id;
 
-      if (customerPhone) {
-        const customerMsg =
-          `नमस्कार ${customerName}, भारत सेवा साथीवर तुमचे पेमेंट यशस्वी झाले आहे.\n` +
-          `बुकिंग क्र.: ${codeText}\n` +
-          `सेवा: ${serviceText}\n` +
-          `एकूण रक्कम: ₹${totalAmount}\n` +
-          (locationText ? `ठिकाण: ${locationText}\n` : "") +
-          `आमचा पुरवठादार लवकरच तुमच्याशी संपर्क साधेल.`;
+        const marathiMessage =
+          `नमस्कार! भारत सेवा साथी वर तुमचे बुकिंग (${codeText}) यशस्वी झाले आहे.\n` +
+          `सेवा: ${serviceName}\n` +
+          `एकूण रक्कम: ₹${totalAmount.toFixed(2)}\n` +
+          `पेमेंट स्थिती: पेड (Paid)\n` +
+          `आमच्या सेवेचा लाभ घेतल्याबद्दल धन्यवाद!`;
 
-        whatsappResults.customer = await sendWhatsAppText(
-          env.PHONE_NUMBER_ID,
-          env.WHATSAPP_TOKEN,
-          customerPhone,
-          customerMsg
-        );
-      }
+        const waUrl = `https://graph.facebook.com/v21.0/${env.WHATSAPP_PHONE_NUMBER_ID}/messages`;
+        const waRes = await fetch(waUrl, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${env.WHATSAPP_ACCESS_TOKEN}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            messaging_product: "whatsapp",
+            recipient_type: "individual",
+            to: targetPhone,
+            type: "text",
+            text: {
+              preview_url: false,
+              body: marathiMessage,
+            },
+          }),
+        });
 
-      if (providerPhone) {
-        const providerMsg =
-          `नमस्कार ${providerName}, भारत सेवा साथीवर नवीन बुकिंग कन्फर्म झाले आहे.\n` +
-          `बुकिंग क्र.: ${codeText}\n` +
-          `सेवा: ${serviceText}\n` +
-          (locationText ? `ठिकाण: ${locationText}\n` : "") +
-          `तुमची देय रक्कम: ₹${providerPayout}\n` +
-          `कृपया ग्राहकाशी संपर्क साधून काम पूर्ण करा.`;
+        whatsappResponse = await waRes.json();
+        whatsappSent = waRes.ok;
 
-        whatsappResults.provider = await sendWhatsAppText(
-          env.PHONE_NUMBER_ID,
-          env.WHATSAPP_TOKEN,
-          providerPhone,
-          providerMsg
-        );
+        if (whatsappSent) {
+          await fetch(patchUrl, {
+            method: "PATCH",
+            headers: {
+              apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+              Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ whatsapp_sent: true }),
+          });
+        }
       }
 
       return new Response(
         JSON.stringify({
           ok: true,
           booking_id: booking.id,
-          booking_code: codeText,
-          payment_status: nextPaymentStatus,
+          booking_code: booking.booking_code,
+          payment_status: paymentStatus,
           total_amount: totalAmount,
-          platform_commission: platformCommission,
+          commission_rate: commissionRate,
+          commission_amount: commissionAmount,
           provider_payout: providerPayout,
-          whatsapp: whatsappResults,
+          whatsapp_sent: whatsappSent,
+          whatsapp_response: whatsappResponse,
+          updated_booking: updatedRows[0] || null,
         }),
-        {
-          status: 200,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
+        { status: 200, headers: corsHeaders }
       );
     } catch (err) {
       return new Response(
-        JSON.stringify({ error: err.message || "Unexpected error" }),
-        {
-          status: 500,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
+        JSON.stringify({
+          ok: false,
+          error: "सर्व्हरवर अनपेक्षित त्रुटी आली.",
+          message: err.message,
+        }),
+        { status: 500, headers: corsHeaders }
       );
     }
   },
 };
 
-function normalizeIndianPhone(raw) {
-  if (!raw) return null;
-  const digits = String(raw).replace(/\D/g, "");
+function formatIndianPhone(rawPhone) {
+  if (!rawPhone) return null;
+  const digits = String(rawPhone).replace(/\D/g, "");
+  if (!digits) return null;
   if (digits.length === 10) return `91${digits}`;
-  if (digits.length >= 11 && digits.length <= 15) return digits;
-  return null;
+  return digits;
 }
-
-async function sendWhatsAppText(phoneNumberId, token, to, bodyText) {
-  const url = `https://graph.facebook.com/v21.0/${phoneNumberId}/messages`;
-  const res = await fetch(url, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      messaging_product: "whatsapp",
-      to,
-      type: "text",
-      text: {
-        preview_url: false,
-        body: bodyText,
-      },
-    }),
-  });
-
-  const data = await res.json();
-  return { ok: res.ok, status: res.status, to, response: data };
-}
-// v1
-// v2
-// build 1
-// build
