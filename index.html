@@ -8,12 +8,13 @@
 :root{--bg:#f6f8f6;--card:#fff;--text:#111827;--muted:#6b7280;--border:#e5e7eb;--accent:#15803d;--accent-soft:#eef7f0;--disabled:#8da896}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Noto Sans Devanagari",sans-serif}
-.wrap{max-width:520px;margin:0 auto;padding:16px 14px 48px}
+.wrap{max-width:560px;margin:0 auto;padding:16px 14px 56px}
 .header{border-left:4px solid #f59e0b;padding-left:12px;margin-bottom:16px}
 .header h1{margin:0;font-size:24px;font-weight:800}
 .header p{margin:4px 0 0;font-size:14px;color:var(--muted)}
 .section-title{font-size:17px;font-weight:700;margin:18px 0 10px}
-.search-box{width:100%;padding:11px 14px;border:1px solid var(--border);border-radius:10px;font-size:15px;background:var(--card);margin-bottom:10px}
+.search-box,.field input,.field select{width:100%;padding:12px;border:1px solid #d1d5db;border-radius:10px;font-size:15px;background:var(--card)}
+.search-box{margin-bottom:10px}
 .service-list{display:flex;flex-direction:column;gap:8px}
 .service-card{display:flex;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px 16px;cursor:pointer}
 .service-card.active{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 2px rgba(21,128,61,.18)}
@@ -22,26 +23,31 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-appl
 .selected-bar{display:none;background:var(--accent-soft);border:1px solid #86c496;color:#14532d;padding:10px 14px;border-radius:10px;margin:14px 0 10px;font-size:14px;font-weight:600}
 .field{margin-bottom:12px}
 .field label{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
-.field input{width:100%;padding:12px;border:1px solid #d1d5db;border-radius:10px;font-size:15px;background:var(--card)}
 .submit-btn{width:100%;padding:14px;border:none;border-radius:10px;font-size:16px;font-weight:700;color:#fff;background:var(--disabled)}
 .submit-btn.ready{background:var(--accent);cursor:pointer}
 .confirm-box{display:none;margin-top:14px;padding:14px;border-radius:12px;background:#f0fdf4;border:1px solid #4ade80;color:#14532d;font-size:14px;line-height:1.5}
 .wa-btn{display:inline-block;margin-top:10px;padding:10px 14px;background:#16a34a;color:#fff;text-decoration:none;border-radius:8px;font-weight:700;font-size:14px}
+.ledger-card{margin-top:20px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{border-bottom:1px solid var(--border);padding:8px 6px;text-align:left}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="header">
     <h1>भारत सेवा साथी</h1>
-    <p>गावातच सरकारी कामे आणि घरगुती सेवा</p>
+    <p>संपूर्ण भारतात सरकारी कामे, बांधकाम, इलेक्ट्रिकल, पाणी आणि इतर सर्व सेवा</p>
   </div>
+
   <div class="section-title">सेवा निवडा</div>
-  <input id="serviceSearch" class="search-box" type="search" placeholder="सेवा शोधा (उदा. ७/१२, आधार, प्लंबर, फॉर्म)..." />
+  <input id="serviceSearch" class="search-box" type="search" placeholder="सेवा शोधा (उदा. बांधकाम, इलेक्ट्रिकल, पाणी, ७/१२, प्लंबर)..." />
   <div id="serviceList" class="service-list">सेवा लोड होत आहेत…</div>
+
   <div class="section-title">तुमची माहिती</div>
   <div id="selectedBar" class="selected-bar">
     निवडलेली सेवा: <span id="selectedName">-</span> (<span id="selectedPrice">₹0</span>)
   </div>
+
   <div class="field">
     <label for="fullName">पूर्ण नाव *</label>
     <input id="fullName" type="text" placeholder="तुमचे पूर्ण नाव लिहा" />
@@ -51,11 +57,42 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-appl
     <input id="mobileNo" type="tel" inputmode="numeric" maxlength="10" placeholder="10 अंकी नंबर" />
   </div>
   <div class="field">
-    <label id="addressLabel" for="addressArea">गाव / पत्ता / परिसर</label>
-    <input id="addressArea" type="text" placeholder="उदा. वाघोली, लोहगाव, वाडी/सोसायटी नाव" />
+    <label for="stateSelect">राज्य (संपूर्ण भारत) *</label>
+    <select id="stateSelect">
+      <option value="">राज्य निवडा</option>
+      <option>Maharashtra</option><option>Karnataka</option><option>Gujarat</option>
+      <option>Delhi</option><option>Telangana</option><option>Tamil Nadu</option>
+      <option>Rajasthan</option><option>Uttar Pradesh</option><option>Madhya Pradesh</option>
+      <option>West Bengal</option><option>Punjab</option><option>Other State</option>
+    </select>
   </div>
+  <div class="field">
+    <label for="cityInput">शहर / गाव *</label>
+    <input id="cityInput" type="text" placeholder="उदा. वाघोली, पुणे, मुंबई, बेंगळुरू" />
+  </div>
+  <div class="field">
+    <label id="addressLabel" for="addressArea">पत्ता / परिसर</label>
+    <input id="addressArea" type="text" placeholder="वाडी / सोसायटी / पूर्ण पत्ता" />
+  </div>
+
   <button id="submitBtn" class="submit-btn" type="button" disabled>सेवा मागवा</button>
   <div id="confirmBox" class="confirm-box"></div>
+
+  <div class="section-title">कमिशन व पुरवठादार पेमेंट नोंद</div>
+  <div class="ledger-card">
+    <table id="ledgerTable">
+      <thead>
+        <tr>
+          <th>ग्राहक / शहर</th>
+          <th>सेवा</th>
+          <th>रक्कम</th>
+          <th>कमिशन (15%)</th>
+          <th>पुरवठादार पेमेंट</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
 </div>
 
 <script>
@@ -63,21 +100,38 @@ const OWNER_WHATSAPP = "919545161987";
 const SUPABASE_URL = "https://cnsvyhupuiydqqjlymbe.supabase.co";
 const KEY = "sb_publishable_TFx-alYKPps6EsXUoPFdhw_0_Jk8nNt";
 const HEADERS = { apikey: KEY, Authorization: "Bearer " + KEY };
+
+// ईमेल पाठवायचे असल्यास Worker किंवा Resend एंडपॉइंट येथे द्या
+const EMAIL_NOTIFY_URL = ""; // उदा. "https://तुमचा-worker.workers.dev/notify"
+
+const BASE_SERVICES = [
+  { id: "svc-construction", name: "बांधकाम सेवा (Construction)", price: 500, isBase: true },
+  { id: "svc-electrical", name: "इलेक्ट्रिकल सेवा (Electrical)", price: 250, isBase: true },
+  { id: "svc-water", name: "पाण्याची कामे व प्लंबिंग (Water)", price: 250, isBase: true },
+  { id: "svc-other", name: "इतर सर्व सेवा (Other Services)", price: 200, isBase: true }
+];
+
 const $ = (id) => document.getElementById(id);
 const list = $("serviceList"), nameEl = $("fullName"), mobileEl = $("mobileNo"),
-  addrEl = $("addressArea"), submitBtn = $("submitBtn"), box = $("confirmBox");
+  stateEl = $("stateSelect"), cityEl = $("cityInput"), addrEl = $("addressArea"),
+  submitBtn = $("submitBtn"), box = $("confirmBox");
 let selected = null, sending = false;
 
-const isHome = () => selected && /इलेक्ट्रिशियन|प्लंबर/.test(selected.name);
+const isHome = () => selected && /इलेक्ट्रिशियन|प्लंबर|बांधकाम|इलेक्ट्रिकल|पाण्याची|इतर|construction|electrical|water|other/i.test(selected.name);
 
 function validate() {
   mobileEl.value = mobileEl.value.replace(/\D/g, "");
-  const ok = !sending && selected && nameEl.value.trim().length >= 2 &&
-    /^[6-9]\d{9}$/.test(mobileEl.value) && (!isHome() || addrEl.value.trim().length >= 2);
+  const ok = !sending && selected &&
+    nameEl.value.trim().length >= 2 &&
+    /^[6-9]\d{9}$/.test(mobileEl.value) &&
+    stateEl.value.trim().length >= 2 &&
+    cityEl.value.trim().length >= 2 &&
+    (!isHome() || addrEl.value.trim().length >= 2);
   submitBtn.disabled = !ok;
   submitBtn.classList.toggle("ready", !!ok);
 }
-[nameEl, mobileEl, addrEl].forEach((el) => el.addEventListener("input", validate));
+[nameEl, mobileEl, stateEl, cityEl, addrEl].forEach((el) => el.addEventListener("input", validate));
+stateEl.addEventListener("change", validate);
 
 function addText(parent, tag, cls, text) {
   const el = document.createElement(tag);
@@ -87,32 +141,80 @@ function addText(parent, tag, cls, text) {
   return el;
 }
 
+function renderServiceCards(rows) {
+  list.textContent = "";
+  const map = new Map();
+  BASE_SERVICES.forEach((b) => map.set(b.name.toLowerCase(), b));
+  (rows || []).forEach((s) => map.set(String(s.name).toLowerCase(), s));
+
+  Array.from(map.values()).forEach((s) => {
+    const card = addText(list, "div", "service-card", "");
+    addText(card, "span", "service-name", s.name);
+    addText(card, "span", "service-price", "₹" + Number(s.price));
+    card.addEventListener("click", () => {
+      list.querySelectorAll(".service-card").forEach((c) => c.classList.remove("active"));
+      card.classList.add("active");
+      selected = s;
+      $("selectedName").textContent = s.name;
+      $("selectedPrice").textContent = "₹" + Number(s.price);
+      $("selectedBar").style.display = "block";
+      $("addressLabel").textContent = "पत्ता / परिसर" + (isHome() ? " *" : "");
+      validate();
+    });
+  });
+}
+
 async function loadServices() {
+  renderServiceCards([]);
   try {
     const res = await fetch(SUPABASE_URL + "/rest/v1/services?select=id,name,price&active=eq.true&order=name", { headers: HEADERS });
     if (!res.ok) throw new Error(res.status);
     const rows = await res.json();
-    list.textContent = "";
-    rows.forEach((s) => {
-      const card = addText(list, "div", "service-card", "");
-      addText(card, "span", "service-name", s.name);
-      addText(card, "span", "service-price", "₹" + Number(s.price));
-      card.addEventListener("click", () => {
-        list.querySelectorAll(".service-card").forEach((c) => c.classList.remove("active"));
-        card.classList.add("active");
-        selected = s;
-        $("selectedName").textContent = s.name;
-        $("selectedPrice").textContent = "₹" + Number(s.price);
-        $("selectedBar").style.display = "block";
-        $("addressLabel").textContent = "गाव / पत्ता / परिसर" + (isHome() ? " *" : "");
-        validate();
-      });
-    });
+    renderServiceCards(rows);
   } catch (e) {
-    list.textContent = "सेवा लोड झाल्या नाहीत. इंटरनेट तपासून पान पुन्हा उघडा.";
+    renderServiceCards([]);
   }
 }
 loadServices();
+
+async function findProvider(city, serviceName) {
+  try {
+    const url = SUPABASE_URL + "/rest/v1/service_providers?select=name,phone,service_keyword&city=ilike." +
+      encodeURIComponent(city.trim()) + "&is_active=eq.true";
+    const res = await fetch(url, { headers: HEADERS });
+    if (!res.ok) return null;
+    const providers = await res.json();
+    if (!Array.isArray(providers) || !providers.length) return null;
+    const sLower = serviceName.toLowerCase();
+    return providers.find((p) => sLower.includes(String(p.service_keyword || "").toLowerCase())) || providers[0];
+  } catch (e) {
+    return null;
+  }
+}
+
+async function loadLedger() {
+  try {
+    const res = await fetch(SUPABASE_URL + "/rest/v1/orders?select=*&order=id.desc&limit=10", { headers: HEADERS });
+    if (!res.ok) return;
+    const rows = await res.json();
+    const tbody = $("ledgerTable").querySelector("tbody");
+    tbody.textContent = "";
+    if (!Array.isArray(rows)) return;
+    rows.forEach((r) => {
+      const amt = Number(r.total_amount) || 0;
+      const comm = Number(r.owner_commission) || Number((amt * 0.15).toFixed(2));
+      const pay = Number(r.provider_payout) || Number((amt - comm).toFixed(2));
+      const tr = document.createElement("tr");
+      addText(tr, "td", "", (r.customer_name || "-") + " (" + (r.city || "-") + ")");
+      addText(tr, "td", "", r.service_name || r.service_id || "-");
+      addText(tr, "td", "", "₹" + amt);
+      addText(tr, "td", "", "₹" + comm);
+      addText(tr, "td", "", "₹" + pay + " (" + (r.payout_status || "pending") + ")");
+      tbody.appendChild(tr);
+    });
+  } catch (e) {}
+}
+loadLedger();
 
 $("serviceSearch").addEventListener("input", (e) => {
   const q = e.target.value.trim().toLowerCase();
@@ -124,23 +226,71 @@ $("serviceSearch").addEventListener("input", (e) => {
 submitBtn.addEventListener("click", async () => {
   if (submitBtn.disabled) return;
   sending = true; validate();
-  const name = nameEl.value.trim(), mobile = mobileEl.value, address = addrEl.value.trim();
+
+  const name = nameEl.value.trim();
+  const mobile = mobileEl.value;
+  const stateVal = stateEl.value.trim();
+  const cityVal = cityEl.value.trim();
+  const address = addrEl.value.trim();
+  const amount = Number(selected.price) || 0;
+  const commission = Number((amount * 0.15).toFixed(2));
+  const payout = Number((amount - commission).toFixed(2));
+
+  const provider = await findProvider(cityVal, selected.name);
+  const providerText = provider ? (provider.name + " (" + provider.phone + ")") : "नेमणे बाकी";
+
   let saved = false;
   try {
+    const payload = {
+      service_id: selected.isBase ? null : selected.id,
+      service_name: selected.name,
+      customer_name: name,
+      customer_phone: mobile,
+      state: stateVal,
+      city: cityVal,
+      address,
+      total_amount: amount,
+      owner_commission: commission,
+      provider_payout: payout,
+      payout_status: "pending",
+      assigned_provider: providerText
+    };
     const res = await fetch(SUPABASE_URL + "/rest/v1/orders", {
       method: "POST",
       headers: { ...HEADERS, "Content-Type": "application/json", Prefer: "return=minimal" },
-      body: JSON.stringify({ service_id: selected.id, customer_name: name, customer_phone: mobile, address })
+      body: JSON.stringify(payload)
     });
     saved = res.ok;
   } catch (e) {}
-  sending = false; validate();
 
-  const text = "नमस्कार भारत सेवा साथी,\nसेवा: " + selected.name + " (₹" + Number(selected.price) + ")\nनाव: " + name +
-    "\nमोबाईल: " + mobile + (address ? "\nपत्ता/गाव: " + address : "");
+  if (EMAIL_NOTIFY_URL) {
+    try {
+      await fetch(EMAIL_NOTIFY_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          customer_name: name, customer_phone: mobile, state: stateVal, city: cityVal,
+          address, service_name: selected.name, total_amount: amount,
+          owner_commission: commission, provider_payout: payout, provider: providerText
+        })
+      });
+    } catch (e) {}
+  }
+
+  sending = false; validate();
+  if (saved) loadLedger();
+
+  const text = "नमस्कार भारत सेवा साथी,\nसेवा: " + selected.name + " (₹" + amount + ")" +
+    "\nकमिशन (15%): ₹" + commission + " | पुरवठादार पेमेंट: ₹" + payout +
+    "\nनाव: " + name + "\nमोबाईल: " + mobile +
+    "\nठिकाण: " + cityVal + ", " + stateVal + (address ? " (" + address + ")" : "") +
+    "\nपुरवठादार: " + providerText;
+
   box.textContent = "";
   box.style.display = "block";
-  addText(box, "strong", "", saved ? "तुमची सेवा विनंती नोंदवली गेली!" : "विनंती सेव्ह झाली नाही. कृपया WhatsApp वर पाठवा.");
+  addText(box, "strong", "", saved
+    ? ("तुमची सेवा विनंती नोंदवली गेली! कमिशन: ₹" + commission + ", पुरवठादार पेमेंट: ₹" + payout + ", पुरवठादार: " + providerText)
+    : "विनंती सेव्ह झाली नाही. कृपया WhatsApp वर पाठवा.");
   box.appendChild(document.createElement("br"));
   const a = addText(box, "a", "wa-btn", "WhatsApp वर तपशील पाठवा");
   a.href = "https://wa.me/" + OWNER_WHATSAPP + "?text=" + encodeURIComponent(text);
