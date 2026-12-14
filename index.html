@@ -201,15 +201,15 @@ async function loadLedger() {
     tbody.textContent = "";
     if (!Array.isArray(rows)) return;
     rows.forEach((r) => {
-      const amt = Number(r.total_amount) || 0;
-      const comm = Number(r.owner_commission) || Number((amt * 0.15).toFixed(2));
+      const amt = Number(r.total_amount ?? r.amount) || 0;
+      const comm = Number(r.owner_commission ?? r.commission) || Number((amt * 0.15).toFixed(2));
       const pay = Number(r.provider_payout) || Number((amt - comm).toFixed(2));
       const tr = document.createElement("tr");
       addText(tr, "td", "", (r.customer_name || "-") + " (" + (r.city || "-") + ")");
       addText(tr, "td", "", r.service_name || r.service_id || "-");
       addText(tr, "td", "", "₹" + amt);
       addText(tr, "td", "", "₹" + comm);
-      addText(tr, "td", "", "₹" + pay + " (" + (r.payout_status || "pending") + ")");
+      addText(tr, "td", "", "₹" + pay + " (" + (r.payout_status || r.status || "pending") + ")");
       tbody.appendChild(tr);
     });
   } catch (e) {}
@@ -235,24 +235,30 @@ submitBtn.addEventListener("click", async () => {
   const amount = Number(selected.price) || 0;
   const commission = Number((amount * 0.15).toFixed(2));
   const payout = Number((amount - commission).toFixed(2));
+  const orderNo = "BSS-" + Date.now().toString().slice(-6);
 
   const provider = await findProvider(cityVal, selected.name);
   const providerText = provider ? (provider.name + " (" + provider.phone + ")") : "नेमणे बाकी";
 
   let saved = false;
+  let errDetail = "";
   try {
     const payload = {
-      service_id: selected.isBase ? null : selected.id,
+      order_no: orderNo,
       service_name: selected.name,
       customer_name: name,
+      mobile: mobile,
       customer_phone: mobile,
       state: stateVal,
       city: cityVal,
-      address,
+      address: address,
+      amount: amount,
+      commission: commission,
       total_amount: amount,
       owner_commission: commission,
       provider_payout: payout,
       payout_status: "pending",
+      status: "Pending",
       assigned_provider: providerText
     };
     const res = await fetch(SUPABASE_URL + "/rest/v1/orders", {
@@ -261,7 +267,12 @@ submitBtn.addEventListener("click", async () => {
       body: JSON.stringify(payload)
     });
     saved = res.ok;
-  } catch (e) {}
+    if (!res.ok) {
+      errDetail = await res.text();
+    }
+  } catch (e) {
+    errDetail = e.message || String(e);
+  }
 
   if (EMAIL_NOTIFY_URL) {
     try {
@@ -269,9 +280,10 @@ submitBtn.addEventListener("click", async () => {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          customer_name: name, customer_phone: mobile, state: stateVal, city: cityVal,
-          address, service_name: selected.name, total_amount: amount,
-          owner_commission: commission, provider_payout: payout, provider: providerText
+          order_no: orderNo, customer_name: name, customer_phone: mobile,
+          state: stateVal, city: cityVal, address, service_name: selected.name,
+          total_amount: amount, owner_commission: commission,
+          provider_payout: payout, provider: providerText
         })
       });
     } catch (e) {}
@@ -280,7 +292,8 @@ submitBtn.addEventListener("click", async () => {
   sending = false; validate();
   if (saved) loadLedger();
 
-  const text = "नमस्कार भारत सेवा साथी,\nसेवा: " + selected.name + " (₹" + amount + ")" +
+  const text = "नमस्कार भारत सेवा साथी,\nऑर्डर क्र.: " + orderNo +
+    "\nसेवा: " + selected.name + " (₹" + amount + ")" +
     "\nकमिशन (15%): ₹" + commission + " | पुरवठादार पेमेंट: ₹" + payout +
     "\nनाव: " + name + "\nमोबाईल: " + mobile +
     "\nठिकाण: " + cityVal + ", " + stateVal + (address ? " (" + address + ")" : "") +
@@ -289,8 +302,8 @@ submitBtn.addEventListener("click", async () => {
   box.textContent = "";
   box.style.display = "block";
   addText(box, "strong", "", saved
-    ? ("तुमची सेवा विनंती नोंदवली गेली! कमिशन: ₹" + commission + ", पुरवठादार पेमेंट: ₹" + payout + ", पुरवठादार: " + providerText)
-    : "विनंती सेव्ह झाली नाही. कृपया WhatsApp वर पाठवा.");
+    ? ("तुमची सेवा विनंती नोंदवली गेली! (" + orderNo + ") कमिशन: ₹" + commission + ", पुरवठादार पेमेंट: ₹" + payout + ", पुरवठादार: " + providerText)
+    : ("विनंती सेव्ह झाली नाही" + (errDetail ? ": " + errDetail : ". कृपया WhatsApp वर पाठवा.")));
   box.appendChild(document.createElement("br"));
   const a = addText(box, "a", "wa-btn", "WhatsApp वर तपशील पाठवा");
   a.href = "https://wa.me/" + OWNER_WHATSAPP + "?text=" + encodeURIComponent(text);
