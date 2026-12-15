@@ -86,7 +86,7 @@ th,td{border-bottom:1px solid var(--border);padding:8px 6px;text-align:left}
           <th>ग्राहक / शहर</th>
           <th>सेवा</th>
           <th>रक्कम</th>
-          <th>कमिशन (15%)</th>
+          <th>कमिशन (20%)</th>
           <th>पुरवठादार पेमेंट</th>
         </tr>
       </thead>
@@ -102,7 +102,7 @@ const KEY = "sb_publishable_TFx-alYKPps6EsXUoPFdhw_0_Jk8nNt";
 const HEADERS = { apikey: KEY, Authorization: "Bearer " + KEY };
 
 // ईमेल पाठवायचे असल्यास Worker किंवा Resend एंडपॉइंट येथे द्या
-const EMAIL_NOTIFY_URL = ""; // उदा. "https://तुमचा-worker.workers.dev/notify"
+const EMAIL_NOTIFY_URL = "";
 
 const BASE_SERVICES = [
   { id: "svc-construction", name: "बांधकाम सेवा (Construction)", price: 500, isBase: true },
@@ -202,7 +202,7 @@ async function loadLedger() {
     if (!Array.isArray(rows)) return;
     rows.forEach((r) => {
       const amt = Number(r.total_amount ?? r.amount) || 0;
-      const comm = Number(r.owner_commission ?? r.commission) || Number((amt * 0.15).toFixed(2));
+      const comm = Number(r.owner_commission ?? r.commission) || Number((amt * 0.20).toFixed(2));
       const pay = Number(r.provider_payout) || Number((amt - comm).toFixed(2));
       const tr = document.createElement("tr");
       addText(tr, "td", "", (r.customer_name || "-") + " (" + (r.city || "-") + ")");
@@ -233,7 +233,7 @@ submitBtn.addEventListener("click", async () => {
   const cityVal = cityEl.value.trim();
   const address = addrEl.value.trim();
   const amount = Number(selected.price) || 0;
-  const commission = Number((amount * 0.15).toFixed(2));
+  const commission = Number((amount * 0.20).toFixed(2));
   const payout = Number((amount - commission).toFixed(2));
   const orderNo = "BSS-" + Date.now().toString().slice(-6);
 
@@ -294,7 +294,7 @@ submitBtn.addEventListener("click", async () => {
 
   const text = "नमस्कार भारत सेवा साथी,\nऑर्डर क्र.: " + orderNo +
     "\nसेवा: " + selected.name + " (₹" + amount + ")" +
-    "\nकमिशन (15%): ₹" + commission + " | पुरवठादार पेमेंट: ₹" + payout +
+    "\nकमिशन (20%): ₹" + commission + " | पुरवठादार पेमेंट: ₹" + payout +
     "\nनाव: " + name + "\nमोबाईल: " + mobile +
     "\nठिकाण: " + cityVal + ", " + stateVal + (address ? " (" + address + ")" : "") +
     "\nपुरवठादार: " + providerText;
