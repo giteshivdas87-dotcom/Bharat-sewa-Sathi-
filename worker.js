@@ -103,8 +103,6 @@ export default {
       const updatePayload = {
         total_amount: totalAmount,
         commission_rate: commissionRate,
-        commission_amount: commissionAmount,
-        provider_payout: providerPayout,
         payment_status: paymentStatus,
         paid_at: paymentStatus === "paid" ? paidAt : booking.paid_at,
       };
@@ -208,6 +206,8 @@ export default {
         }
       }
 
+      const finalBooking = updatedRows[0] || booking;
+
       return new Response(
         JSON.stringify({
           ok: true,
@@ -216,11 +216,11 @@ export default {
           payment_status: paymentStatus,
           total_amount: totalAmount,
           commission_rate: commissionRate,
-          commission_amount: commissionAmount,
-          provider_payout: providerPayout,
+          commission_amount: finalBooking.commission_amount ?? commissionAmount,
+          provider_payout: finalBooking.provider_payout ?? providerPayout,
           whatsapp_sent: whatsappSent,
           whatsapp_response: whatsappResponse,
-          updated_booking: updatedRows[0] || null,
+          updated_booking: finalBooking,
         }),
         { status: 200, headers: corsHeaders }
       );
@@ -243,4 +243,4 @@ function formatIndianPhone(rawPhone) {
   if (!digits) return null;
   if (digits.length === 10) return `91${digits}`;
   return digits;
-          }
+}
