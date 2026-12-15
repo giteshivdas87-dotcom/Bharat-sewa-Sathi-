@@ -1,307 +1,476 @@
 <!DOCTYPE html>
 <html lang="mr">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="robots" content="noindex,nofollow">
-<title>अॅडमिन – भारत सेवा साथी</title>
-<link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;800&display=swap" rel="stylesheet">
-<style>
-:root{--bg:#F3F5EF;--card:#FFFFFF;--ink:#1B1E23;--soft:#5B6470;--green:#14532D;--saffron:#E8890C;--line:#DCE1D5;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--bg:#121613;--card:#1C221E;--ink:#EEF1EC;--soft:#A3ACA5;--green:#4ADE80;--saffron:#F5A43B;--line:#2C342E;color-scheme:dark}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:"Mukta",system-ui,sans-serif;font-size:17px;line-height:1.5}
-main{max-width:620px;margin:0 auto;padding:20px 16px 48px}
-header{border-left:6px solid var(--saffron);padding-left:14px;margin-bottom:20px}
-h1{font-size:1.8rem;font-weight:800;line-height:1.15;margin:0;color:var(--green)}
-h2{font-size:1.25rem;margin:24px 0 10px;color:var(--green)}
-header p{margin:6px 0 0;color:var(--soft)}
-label{display:block;font-weight:600;margin:10px 0 4px}
-input,select{width:100%;padding:11px 13px;font:inherit;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
-button{font:inherit;font-weight:800;border:0;border-radius:12px;padding:12px 14px;cursor:pointer;background:var(--green);color:#fff;width:100%;margin-top:12px}
-button:disabled{opacity:.5;cursor:not-allowed}
-button.ghost{background:transparent;color:var(--soft);border:2px solid var(--line);width:auto;padding:8px 14px;margin:0}
-.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
-.box-card,.svc,.ord{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:12px}
-.svc h3,.ord h3{margin:0 0 4px;font-size:1.12rem}
-.meta{color:var(--soft);font-size:.95rem}
-.earn{margin-top:6px;font-weight:700;color:var(--green)}
-.badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:.82rem;font-weight:700;margin-left:6px}
-.b-paid{background:#DCFCE7;color:#14532D}
-.b-pend{background:#FEF3C7;color:#92400E}
-.ord a{color:var(--green);font-weight:800;text-decoration:none}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
-@media(max-width:480px){.grid2{grid-template-columns:1fr}}
-.msg{margin-top:12px;padding:10px 14px;border-radius:10px;display:none;white-space:pre-wrap;font-size:.95rem}
-.msg.ok{display:block;background:#DCFCE7;color:#14532D}
-.msg.err{display:block;background:#FEE2E2;color:#7F1D1D}
-.hide{display:none}
-.off{opacity:.65}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>भारत सेवा साथी — Admin Panel</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Devanagari", sans-serif;
+      background: #f4f6f9;
+      color: #1f2937;
+      line-height: 1.5;
+    }
+    header {
+      background: #0f172a;
+      color: #ffffff;
+      padding: 14px 18px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 18px;
+    }
+    main {
+      max-width: 960px;
+      margin: 18px auto;
+      padding: 0 14px 40px;
+    }
+    section {
+      margin-bottom: 24px;
+    }
+    h2 {
+      font-size: 16px;
+      margin: 14px 0 8px;
+      color: #0f172a;
+    }
+    .box-card, .card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin: 8px 0 4px;
+      color: #334155;
+    }
+    label:first-child {
+      margin-top: 0;
+    }
+    input, select {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      font-size: 14px;
+      background: #fff;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin-top: 8px;
+    }
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 7px;
+      padding: 9px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      background: #16a34a;
+      color: #ffffff;
+      margin-top: 10px;
+    }
+    button:hover {
+      background: #15803d;
+    }
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    button.ghost {
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+    button.ghost:hover {
+      background: #cbd5e1;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .badge.paid {
+      background: #dcfce7;
+      color: #166534;
+    }
+    .badge.pending {
+      background: #fef9c3;
+      color: #854d0e;
+    }
+    .meta {
+      font-size: 13px;
+      color: #475569;
+      margin-top: 6px;
+    }
+    .msg {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 8px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      font-size: 13px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .msg.ok {
+      background: #f0fdf4;
+      border-color: #86efac;
+      color: #14532d;
+    }
+    .msg.err {
+      background: #fef2f2;
+      border-color: #fca5a5;
+      color: #7f1d1d;
+    }
+  </style>
 </head>
 <body>
-<main>
-<header>
-<h1>अॅडमिन पॅनल</h1>
-<p>पेमेंट पडताळणी, २०% कमिशन आणि WhatsApp अलर्ट</p>
-</header>
+  <header>
+    <h1>भारत सेवा साथी — Admin Panel</h1>
+  </header>
 
-<section id="login">
-<label for="em">ईमेल</label>
-<input id="em" type="email" autocomplete="username">
-<label for="pw">पासवर्ड</label>
-<input id="pw" type="password" autocomplete="current-password">
-<button id="in" type="button">लॉगिन</button>
-<div class="msg" id="m1" role="status"></div>
-</section>
+  <main>
+    <section>
+      <div class="box-card">
+        <label for="workerUrl">Cloudflare Worker URL</label>
+        <input
+          id="workerUrl"
+          type="url"
+          value="https://bharat-sewa-sathi.giteshivdas87.workers.dev"
+          placeholder="https://...workers.dev"
+        />
 
-<section id="panel" class="hide">
-<div class="top">
-<span class="meta">कमिशन: निश्चित 20% | पेआउट: 80%</span>
-<button class="ghost" id="out" type="button">बाहेर पडा</button>
-</div>
+        <label for="adminKey">ADMIN_API_KEY (Bearer Token)</label>
+        <input
+          id="adminKey"
+          type="password"
+          placeholder="Worker मधील ADMIN_API_KEY येथे टाका"
+        />
 
-<div class="box-card">
-<label for="workerUrl">Cloudflare Worker URL</label>
-<input id="workerUrl" type="url" value="https://bharat-sewa-sathi.giteshivdas87.workers.dev" placeholder="https://...workers.dev">
-<label for="adminKey">ADMIN_API_KEY (Bearer Token)</label>
-<input id="adminKey" type="password" placeholder="Worker मधील ADMIN_API_KEY येथे टाका">
-<button id="saveCfg" type="button">सेटिंग्ज जतन करा</button>
-</div>
+        <button id="saveCfg" type="button">सेटिंग्ज जतन करा</button>
+        <div class="msg" id="m2" role="status">सज्ज: सेटिंग्ज भरा किंवा बुकिंग्ज लोड करा.</div>
+      </div>
 
-<h2>बुकिंग्स / ऑर्डर</h2>
-<button class="ghost" id="ref" type="button" style="margin-bottom:10px">यादी पुन्हा लोड करा</button>
-<div id="orders"></div>
+      <h2>बुकिंग्ज / ऑर्डर</h2>
+      <button class="ghost" id="ref" type="button" style="margin-bottom:10px">यादी पुन्हा लोड करा</button>
+      <div id="orders"></div>
 
-<h2>सेवा (किंमत आणि कमिशन)</h2>
-<div id="list"></div>
-<div class="msg" id="m2" role="status"></div>
-</section>
-</main>
+      <h2>सेवा (किंमत आणि कमिशन)</h2>
+      <div id="list"></div>
+    </section>
+  </main>
 
-<script>
-const BASE="https://cnsvyhupuiydqqjlymbe.supabase.co";
-const KEY="sb_publishable_TFx-alYKPps6EsXUoPFdhw_0_Jk8nNt";
-const DEFAULT_WORKER="https://bharat-sewa-sathi.giteshivdas87.workers.dev";
+  <script>
+    const STORAGE_URL_KEY = "bss_worker_url";
+    const STORAGE_ADMIN_KEY = "bss_admin_api_key";
+    const DEFAULT_WORKER_URL = "https://bharat-sewa-sathi.giteshivdas87.workers.dev";
 
-let token=null;
-let svcById={};
-let svcByName={};
-const $=id=>document.getElementById(id);
+    // पर्यायी: जर Supabase anon key/url वापरत असाल तर खाली टाका (किंवा Worker मधूनही काम चालते)
+    const SUPABASE_URL = "";
+    const SUPABASE_ANON_KEY = "";
 
-function say(id,t,ok){const m=$(id);m.textContent=t;m.className="msg "+(ok?"ok":"err");}
-function hdr(){return {apikey:KEY,Authorization:"Bearer "+token,"Content-Type":"application/json"};}
-function rs(n){return "₹"+(Math.round((Number(n)||0)*100)/100).toLocaleString("en-IN");}
-function fmt(t){if(!t)return "";const d=new Date(t);if(isNaN(d))return "";return d.toLocaleString("en-IN",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});}
+    const workerUrlInput = document.getElementById("workerUrl");
+    const adminKeyInput = document.getElementById("adminKey");
+    const saveCfgBtn = document.getElementById("saveCfg");
+    const refBtn = document.getElementById("ref");
+    const ordersEl = document.getElementById("orders");
+    const listEl = document.getElementById("list");
+    const statusEl = document.getElementById("m2");
 
-function getWorkerUrl(){
- return ($("workerUrl").value||sessionStorage.getItem("bss_worker_url")||DEFAULT_WORKER).trim().replace(/\/+$/,"");
-}
-function getAdminKey(){
- return ($("adminKey").value||sessionStorage.getItem("bss_admin_key")||"").trim();
-}
+    function setStatus(text, type = "") {
+      statusEl.textContent = text;
+      statusEl.className = "msg" + (type ? " " + type : "");
+    }
 
-$("saveCfg").onclick=()=>{
- sessionStorage.setItem("bss_worker_url",getWorkerUrl());
- sessionStorage.setItem("bss_admin_key",getAdminKey());
- say("m2","Worker URL आणि ADMIN_API_KEY सेशनसाठी जतन केले.",true);
-};
+    function getWorkerUrl() {
+      const raw = (workerUrlInput.value || localStorage.getItem(STORAGE_URL_KEY) || DEFAULT_WORKER_URL).trim();
+      return raw.replace(/\/+$/, "");
+    }
 
-$("in").onclick=async()=>{
- const email=$("em").value.trim(),password=$("pw").value;
- if(!email||!password)return say("m1","ईमेल आणि पासवर्ड लिहा.");
- $("in").disabled=true;
- try{
-  const r=await fetch(BASE+"/auth/v1/token?grant_type=password",{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify({email,password})});
-  if(!r.ok)throw 0;
-  const d=await r.json();token=d.access_token;
-  $("pw").value="";$("m1").className="msg";
-  $("workerUrl").value=sessionStorage.getItem("bss_worker_url")||DEFAULT_WORKER;
-  $("adminKey").value=sessionStorage.getItem("bss_admin_key")||"";
-  $("login").classList.add("hide");$("panel").classList.remove("hide");
-  await load();
-  await loadBookings();
- }catch(e){say("m1","ईमेल किंवा पासवर्ड चुकीचा आहे.");}
- $("in").disabled=false;
-};
+    function getAdminKey() {
+      return (adminKeyInput.value || localStorage.getItem(STORAGE_ADMIN_KEY) || "").trim();
+    }
 
-$("out").onclick=()=>{
- token=null;svcById={};svcByName={};
- $("list").innerHTML="";$("orders").innerHTML="";
- $("panel").classList.add("hide");$("login").classList.remove("hide");
-};
-$("ref").onclick=()=>loadBookings();
+    function loadSavedConfig() {
+      const savedUrl = localStorage.getItem(STORAGE_URL_KEY);
+      const savedKey = localStorage.getItem(STORAGE_ADMIN_KEY);
+      if (savedUrl) workerUrlInput.value = savedUrl;
+      if (savedKey) adminKeyInput.value = savedKey;
+    }
 
-async function load(){
- try{
-  const r=await fetch(BASE+"/rest/v1/services?select=id,name,price,commission_percent,active&order=name",{headers:hdr()});
-  if(!r.ok)throw 0;
-  const data=await r.json();const list=$("list");list.innerHTML="";
-  svcById={};svcByName={};
-  data.forEach(s=>{
-   svcById[String(s.id)]=s;
-   svcByName[String(s.name||"").toLowerCase()]=s;
-  });
-  if(!data.length){list.textContent="कोणतीही सेवा सापडली नाही.";return;}
-  data.forEach(s=>list.appendChild(card(s)));
- }catch(e){say("m2","सेवा लोड झाल्या नाहीत. पुन्हा लॉगिन करा.");}
-}
+    saveCfgBtn.addEventListener("click", () => {
+      const url = getWorkerUrl();
+      const key = getAdminKey();
+      if (!url) {
+        setStatus("कृपया वैध Cloudflare Worker URL टाका.", "err");
+        return;
+      }
+      localStorage.setItem(STORAGE_URL_KEY, url);
+      localStorage.setItem(STORAGE_ADMIN_KEY, key);
+      setStatus("सेटिंग्ज जतन केल्या आहेत (" + url + ").", "ok");
+      renderOrders([]);
+    });
 
-async function fetchTableRows(tableName){
- const r=await fetch(BASE+"/rest/v1/"+tableName+"?select=*&limit=50",{headers:hdr()});
- if(!r.ok)return null;
- const rows=await r.json();
- return Array.isArray(rows)?rows.map(x=>({...x,_sourceTable:tableName})):null;
-}
+    function calcCommission(amount) {
+      const total = Number(amount) || 0;
+      const commission = Number(((total * 20) / 100).toFixed(2));
+      const payout = Number((total - commission).toFixed(2));
+      return { total, commission, payout };
+    }
 
-async function loadBookings(){
- const box=$("orders");box.textContent="लोड होत आहे…";
- try{
-  const [sbRows,ordRows]=await Promise.all([
-   fetchTableRows("service_bookings").catch(()=>null),
-   fetchTableRows("orders").catch(()=>null)
-  ]);
-  const combined=[...(sbRows||[]),...(ordRows||[])];
-  combined.sort((a,b)=>String(b.created_at||"").localeCompare(String(a.created_at||"")));
-  box.innerHTML="";
-  if(!combined.length){box.textContent="service_bookings किंवा orders मध्ये अजून कोणतीही नोंद नाही.";return;}
-  combined.slice(0,50).forEach(o=>box.appendChild(bookingCard(o)));
- }catch(e){
-  box.textContent="नोंदी लोड झाल्या नाहीत. Supabase RLS/परवानगी तपासा.";
- }
-}
+    function renderServicesSummary(sampleAmount = 1000) {
+      const { total, commission, payout } = calcCommission(sampleAmount);
+      listEl.innerHTML = `
+        <div class="card">
+          <div><strong>कमिशन नियम:</strong> कमिशन दर <strong>20%</strong> आणि पुरवठादार पेआउट <strong>80%</strong></div>
+          <div class="meta">उदाहरण (₹${total.toFixed(2)}): कमिशन = ₹${commission.toFixed(2)} | पुरवठादार पेआउट = ₹${payout.toFixed(2)}</div>
+        </div>
+      `;
+    }
 
-function bookingCard(o){
- const sById=svcById[String(o.service_id)]||{};
- const sByNm=svcByName[String(o.service_name||"").toLowerCase()]||{};
- const svcName=o.service_name||o.service_category||sById.name||sByNm.name||"सेवा";
- const baseAmt=Number(o.total_amount ?? o.amount ?? sById.price ?? sByNm.price ?? 0)||0;
- const status=(o.payment_status||o.status||"pending").toLowerCase();
- const isPaid=status==="paid";
+    function renderOrders(bookings = []) {
+      if (!Array.isArray(bookings) || bookings.length === 0) {
+        ordersEl.innerHTML = `
+          <div class="card">
+            <div><strong>मॅन्युअल / थेट बुकिंग पडताळणी</strong></div>
+            <div class="meta">बुकिंग ID किंवा Booking Code टाकून पेमेंट <strong>Paid</strong> करा आणि WhatsApp अलर्ट पाठवा.</div>
+            <div class="row">
+              <div>
+                <label>Booking ID किंवा Booking Code</label>
+                <input type="text" id="manual_code" placeholder="उदा. BSS-1001 किंवा uuid" />
+              </div>
+              <div>
+                <label>ग्राहक फोन (ऐच्छिक, 10 अंक)</label>
+                <input type="text" id="manual_phone" placeholder="उदा. 9876543210" />
+              </div>
+              <div>
+                <label>एकूण रक्कम (₹)</label>
+                <input type="number" id="manual_amount" value="500" min="0" step="0.01" />
+              </div>
+              <div>
+                <label>UTR / Reference No.</label>
+                <input type="text" id="manual_utr" placeholder="उदा. UTR123456789" />
+              </div>
+            </div>
+            <div class="meta" id="manual_calc">कमिशन (20%): ₹100.00 | पुरवठादार पेआउट (80%): ₹400.00</div>
+            <button type="button" id="manual_paid_btn">पेमेंट पडताळणी (Paid) व WhatsApp पाठवा</button>
+          </div>
+        `;
 
- const div=document.createElement("div");div.className="ord";
- const h=document.createElement("h3");
- h.textContent=(o.customer_name||"नाव नाही")+" • "+(o.booking_code||o.order_no||o.id||"");
- const badge=document.createElement("span");
- badge.className="badge "+(isPaid?"b-paid":"b-pend");
- badge.textContent=isPaid?"PAID":"PENDING";
- h.appendChild(badge);
+        const amtInput = document.getElementById("manual_amount");
+        const calcText = document.getElementById("manual_calc");
+        const btn = document.getElementById("manual_paid_btn");
 
- const ph=document.createElement("div");
- const phone=o.customer_phone||o.phone||o.mobile||"";
- const a=document.createElement("a");a.textContent=phone||"फोन नाही";a.href="tel:"+encodeURIComponent(phone);
- ph.appendChild(a);
+        const refreshCalc = () => {
+          const c = calcCommission(amtInput.value);
+          calcText.textContent = `कमिशन (20%): ₹${c.commission.toFixed(2)} | पुरवठादार पेआउट (80%): ₹${c.payout.toFixed(2)}`;
+          renderServicesSummary(c.total || 1000);
+        };
+        amtInput.addEventListener("input", refreshCalc);
+        refreshCalc();
 
- const sv=document.createElement("div");sv.className="meta";
- sv.textContent=svcName+(o.city?" • "+o.city:"")+(fmt(o.created_at)?" • "+fmt(o.created_at):"")+" ["+o._sourceTable+"]";
+        btn.addEventListener("click", async () => {
+          const rawCode = document.getElementById("manual_code").value.trim();
+          const phone = document.getElementById("manual_phone").value.trim();
+          const totalAmount = Number(amtInput.value);
+          const utr = document.getElementById("manual_utr").value.trim();
 
- const amtInp=document.createElement("input");
- amtInp.type="number";amtInp.step="0.01";amtInp.value=baseAmt;
+          if (!rawCode) {
+            setStatus("कृपया Booking ID किंवा Booking Code टाका.", "err");
+            return;
+          }
 
- const utrInp=document.createElement("input");
- utrInp.type="text";utrInp.placeholder="UTR / रेफरन्स नंबर (ऐच्छिक)";utrInp.value=o.utr_or_ref||"";
+          const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(rawCode);
+          await verifyPaidAndSendWhatsapp({
+            id: isUuid ? rawCode : null,
+            booking_code: isUuid ? null : rawCode,
+            customer_phone: phone || null,
+            total_amount: Number.isFinite(totalAmount) ? totalAmount : 0,
+            utr_or_ref: utr || null,
+            payment_status: "paid",
+            resend: true,
+          }, btn);
+        });
+        return;
+      }
 
- const earn=document.createElement("div");earn.className="earn";
- const updateCalc=()=>{
-  const v=Number(amtInp.value)||0;
-  const c=Math.round(v*0.20*100)/100;
-  const p=Math.round((v-c)*100)/100;
-  earn.textContent="रक्कम: "+rs(v)+" | 20% कमिशन: "+rs(c)+" | पुरवठादार पेमेंट: "+rs(p);
- };
- amtInp.oninput=updateCalc;updateCalc();
+      ordersEl.innerHTML = "";
+      bookings.forEach((b) => {
+        const codeOrId = b.booking_code || b.id;
+        const status = (b.payment_status || "pending").toLowerCase();
+        const badgeClass = status === "paid" ? "paid" : "pending";
+        const c = calcCommission(b.total_amount);
 
- const g2=document.createElement("div");g2.className="grid2";
- const f1=document.createElement("div");const l1=document.createElement("label");l1.textContent="रक्कम (₹)";f1.appendChild(l1);f1.appendChild(amtInp);
- const f2=document.createElement("div");const l2=document.createElement("label");l2.textContent="UTR / संदर्भ";f2.appendChild(l2);f2.appendChild(utrInp);
- g2.appendChild(f1);g2.appendChild(f2);
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          <div>
+            <strong>बुकिंग: ${escapeHtml(String(codeOrId))}</strong>
+            <span class="badge ${badgeClass}">${escapeHtml(status.toUpperCase())}</span>
+          </div>
+          <div class="meta">
+            सेवा: ${escapeHtml(String(b.service_category || b.service_name || b.service_type || "सेवा"))} |
+            फोन: ${escapeHtml(String(b.customer_phone || b.phone || "-"))} |
+            WhatsApp Sent: <strong>${b.whatsapp_sent ? "Yes" : "No"}</strong>
+          </div>
+          <div class="row">
+            <div>
+              <label>एकूण रक्कम (₹)</label>
+              <input type="number" class="amt-input" value="${Number(b.total_amount || 0)}" min="0" step="0.01" />
+            </div>
+            <div>
+              <label>UTR / Reference No.</label>
+              <input type="text" class="utr-input" value="${escapeHtml(String(b.utr_or_ref || ""))}" placeholder="UTR नंबर" />
+            </div>
+          </div>
+          <div class="meta calc-line">कमिशन (20%): ₹${c.commission.toFixed(2)} | पुरवठादार पेआउट (80%): ₹${c.payout.toFixed(2)}</div>
+          <button type="button" class="paid-btn">पेमेंट पडताळणी (Paid) व WhatsApp पाठवा</button>
+        `;
 
- const btn=document.createElement("button");
- btn.type="button";
- btn.textContent="पेमेंट पडताळणी (Paid) व WhatsApp पाठवा";
- btn.onclick=async()=>{
-  const wUrl=getWorkerUrl();
-  const aKey=getAdminKey();
-  if(!wUrl||!aKey){
-   return say("m2","प्रथम Worker URL आणि ADMIN_API_KEY टाकून 'सेटिंग्ज जतन करा' दाबा.");
-  }
-  btn.disabled=true;
-  try{
-   const payload={
-    id:o._sourceTable==="service_bookings"?o.id:undefined,
-    booking_code:o.booking_code||o.order_no||undefined,
-    payment_status:"paid",
-    total_amount:Number(amtInp.value)||0,
-    utr_or_ref:utrInp.value.trim()||undefined,
-    resend:isPaid
-   };
-   const res=await fetch(wUrl,{
-    method:"POST",
-    headers:{"Content-Type":"application/json","Authorization":"Bearer "+aKey},
-    body:JSON.stringify(payload)
-   });
-   const data=await res.json().catch(()=>({}));
-   if(!res.ok||!data.ok){
-    throw new Error(data.error||("HTTP "+res.status));
-   }
-   if(o._sourceTable==="orders"){
-    await fetch(BASE+"/rest/v1/orders?id=eq."+encodeURIComponent(o.id),{
-     method:"PATCH",
-     headers:{...hdr(),Prefer:"return=minimal"},
-     body:JSON.stringify({
-      status:"Paid",
-      payout_status:"paid",
-      total_amount:Number(amtInp.value)||0,
-      owner_commission:data.commission_amount,
-      provider_payout:data.provider_payout
-     })
-    }).catch(()=>{});
-   }
-   say("m2",
-    "अपडेट यशस्वी! कमिशन: "+rs(data.commission_amount)+
-    " | पेआउट: "+rs(data.provider_payout)+
-    " | WhatsApp पाठवला: "+(data.whatsapp_sent?"होय":"नाही"+(data.whatsapp_skip_reason?" ("+data.whatsapp_skip_reason+")":"")),
-    true
-   );
-   await loadBookings();
-  }catch(e){
-   say("m2","Worker त्रुटी: "+(e.message||e));
-  }
-  btn.disabled=false;
- };
+        const amtInput = card.querySelector(".amt-input");
+        const utrInput = card.querySelector(".utr-input");
+        const calcLine = card.querySelector(".calc-line");
+        const paidBtn = card.querySelector(".paid-btn");
 
- div.appendChild(h);div.appendChild(ph);div.appendChild(sv);div.appendChild(g2);div.appendChild(earn);div.appendChild(btn);
- return div;
-}
+        amtInput.addEventListener("input", () => {
+          const next = calcCommission(amtInput.value);
+          calcLine.textContent = `कमिशन (20%): ₹${next.commission.toFixed(2)} | पुरवठादार पेआउट (80%): ₹${next.payout.toFixed(2)}`;
+        });
 
-function card(s){
- const box=document.createElement("div");box.className="svc"+(s.active?"":" off");
- const h=document.createElement("h3");h.textContent=s.name;
- const meta=document.createElement("div");meta.className="meta";meta.textContent="किंमत "+rs(Number(s.price))+(s.active?"":" • बंद आहे");
- const lab=document.createElement("label");lab.textContent="कमिशन (%)";
- const sel=document.createElement("select");
- const cur=Number(s.commission_percent)||20;
- const vals=[];for(let i=10;i<=20;i++)vals.push(i);
- if(vals.indexOf(cur)<0)vals.unshift(cur);
- vals.forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent=v+"%";if(v===cur)o.selected=true;sel.appendChild(o);});
- const earn=document.createElement("div");earn.className="earn";
- const upd=()=>{earn.textContent="तुमची कमाई प्रत्येक ऑर्डरवर: "+rs(Number(s.price)*Number(sel.value)/100);};
- sel.onchange=upd;upd();
- const b=document.createElement("button");b.type="button";b.textContent="जतन करा";
- b.onclick=async()=>{
-  b.disabled=true;
-  try{
-   const r=await fetch(BASE+"/rest/v1/services?id=eq."+encodeURIComponent(s.id),{method:"PATCH",headers:{...hdr(),Prefer:"return=representation"},body:JSON.stringify({commission_percent:Number(sel.value)})});
-   if(!r.ok)throw 0;
-   const rows=await r.json();
-   if(!rows.length)throw 1;
-   s.commission_percent=Number(sel.value);
-   say("m2",s.name+": कमिशन "+sel.value+"% जतन झाले.",true);
-  }catch(e){say("m2",s.name+": बदल जतन झाला नाही. डेटाबेसची परवानगी तपासा.");}
-  b.disabled=false;
- };
- [h,meta,lab,sel,earn,b].forEach(x=>box.appendChild(x));
- return box;
-}
-</script>
+        paidBtn.addEventListener("click", async () => {
+          await verifyPaidAndSendWhatsapp({
+            id: b.id || null,
+            booking_code: b.booking_code || null,
+            total_amount: Number(amtInput.value) || 0,
+            utr_or_ref: utrInput.value.trim() || null,
+            payment_status: "paid",
+            resend: true,
+          }, paidBtn);
+        });
+
+        ordersEl.appendChild(card);
+      });
+    }
+
+    async function verifyPaidAndSendWhatsapp(payload, buttonEl) {
+      const workerUrl = getWorkerUrl();
+      const adminKey = getAdminKey();
+
+      if (!workerUrl) {
+        setStatus("Cloudflare Worker URL रिक्त आहे.", "err");
+        return;
+      }
+      if (!adminKey) {
+        setStatus("कृपया ADMIN_API_KEY (Bearer Token) टाका आणि 'सेटिंग्ज जतन करा' दाबा.", "err");
+        return;
+      }
+
+      localStorage.setItem(STORAGE_URL_KEY, workerUrl);
+      localStorage.setItem(STORAGE_ADMIN_KEY, adminKey);
+
+      const prevText = buttonEl ? buttonEl.textContent : "";
+      if (buttonEl) {
+        buttonEl.disabled = true;
+        buttonEl.textContent = "प्रक्रिया सुरू आहे...";
+      }
+      setStatus("Worker कडे विनंती पाठवत आहे...", "");
+
+      try {
+        const res = await fetch(workerUrl, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${adminKey}`,
+          },
+          body: JSON.stringify(payload),
+        });
+
+        const data = await res.json().catch(() => ({}));
+
+        if (!res.ok || data.ok === false) {
+          setStatus(
+            `त्रुटी (HTTP ${res.status}): ${data.error || data.message || "विनंती अयशस्वी झाली."}\n` +
+            JSON.stringify(data, null, 2),
+            "err"
+          );
+          return;
+        }
+
+        const c = calcCommission(data.total_amount ?? payload.total_amount);
+        setStatus(
+          `यशस्वी!\n` +
+          `बुकिंग: ${data.booking_code || data.booking_id || "-"}\n` +
+          `पेमेंट स्थिती: ${data.payment_status}\n` +
+          `एकूण रक्कम: ₹${c.total.toFixed(2)} | कमिशन (20%): ₹${(data.commission_amount ?? c.commission)} | पेआउट (80%): ₹${(data.provider_payout ?? c.payout)}\n` +
+          `WhatsApp Sent: ${data.whatsapp_sent ? "होय (true)" : "नाही (false)"}\n` +
+          (data.whatsapp_skip_reason ? `WhatsApp Note: ${data.whatsapp_skip_reason}\n` : "") +
+          (data.whatsapp_template_error ? `Template Error: ${JSON.stringify(data.whatsapp_template_error)}\n` : "") +
+          (data.whatsapp_response ? `WhatsApp Response: ${JSON.stringify(data.whatsapp_response)}` : ""),
+          data.whatsapp_sent ? "ok" : ""
+        );
+      } catch (err) {
+        setStatus("नेटवर्क / Fetch त्रुटी: " + err.message, "err");
+      } finally {
+        if (buttonEl) {
+          buttonEl.disabled = false;
+          buttonEl.textContent = prevText || "पेमेंट पडताळणी (Paid) व WhatsApp पाठवा";
+        }
+      }
+    }
+
+    async function loadOrders() {
+      if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+        renderOrders([]);
+        setStatus("बुकिंग ID / Booking Code टाकून थेट 'पेमेंट पडताळणी (Paid) व WhatsApp पाठवा' दाबा.", "");
+        return;
+      }
+
+      setStatus("बुकिंग्ज लोड करत आहे...", "");
+      try {
+        const cleanUrl = SUPABASE_URL.replace(/\/+$/, "");
+        const res = await fetch(`${cleanUrl}/rest/v1/service_bookings?select=*&order=created_at.desc&limit=25`, {
+          headers: {
+            apikey: SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+          },
+        });
+        const rows = await res.json();
+        if (!res.ok || !Array.isArray(rows)) {
+          renderOrders([]);
+          setStatus("Supabase वरून यादी आली नाही; मॅन्युअल बुकिंग ID/Code वापरू शकता.", "err");
+          return;
+        }
+        renderOrders(rows);
+        setStatus(`${rows.length} बुकिंग्ज लोड झाले.`, "ok");
+      } catch (err) {
+        renderOrders([]);
+        setStatus("यादी लोड करताना त्रुटी: " + err.message, "err");
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    refBtn.addEventListener("click", loadOrders);
+
+    loadSavedConfig();
+    renderServicesSummary(1000);
+    loadOrders();
+  </script>
 </body>
 </html>
