@@ -140,6 +140,7 @@ export default {
       // ४. Meta WhatsApp Cloud API द्वारे मराठी मेसेज (कमिशनचा उल्लेख न करता)
       let whatsappSent = false;
       let whatsappResponse = null;
+      let whatsappSkipReason = null;
 
       const targetPhone = formatIndianPhone(
         body.phone ||
@@ -149,14 +150,18 @@ export default {
           env.TEST_WHATSAPP_PHONE
       );
 
-      const waToken = env.WHATSAPP_ACCESS_TOKEN || env.WHATSAPP_TOKEN;
+      const waToken = (env.WHATSAPP_ACCESS_TOKEN || env.WHATSAPP_TOKEN || "").trim();
+      const waPhoneNumberId = (env.WHATSAPP_PHONE_NUMBER_ID || "").trim();
 
-      if (
-        paymentStatus === "paid" &&
-        env.WHATSAPP_PHONE_NUMBER_ID &&
-        waToken &&
-        targetPhone
-      ) {
+      if (paymentStatus !== "paid") {
+        whatsappSkipReason = `payment_status is '${paymentStatus}', expected 'paid'`;
+      } else if (!waPhoneNumberId) {
+        whatsappSkipReason = "WHATSAPP_PHONE_NUMBER_ID missing";
+      } else if (!waToken) {
+        whatsappSkipReason = "WHATSAPP_ACCESS_TOKEN missing";
+      } else if (!targetPhone) {
+        whatsappSkipReason = "targetPhone missing";
+      } else {
         const serviceName =
           booking.service_category ||
           booking.service_name ||
@@ -171,7 +176,7 @@ export default {
           `पेमेंट स्थिती: पेड (Paid)\n` +
           `आमच्या सेवेचा लाभ घेतल्याबद्दल धन्यवाद!`;
 
-        const waUrl = `https://graph.facebook.com/v21.0/${env.WHATSAPP_PHONE_NUMBER_ID}/messages`;
+        const waUrl = `https://graph.facebook.com/v21.0/${waPhoneNumberId}/messages`;
         const waRes = await fetch(waUrl, {
           method: "POST",
           headers: {
@@ -193,7 +198,9 @@ export default {
         whatsappResponse = await waRes.json();
         whatsappSent = waRes.ok;
 
-        if (whatsappSent) {
+        if (!whatsappSent) {
+          whatsappSkipReason = "Meta WhatsApp API returned error";
+        } else {
           await fetch(patchUrl, {
             method: "PATCH",
             headers: {
@@ -219,6 +226,7 @@ export default {
           commission_amount: finalBooking.commission_amount ?? commissionAmount,
           provider_payout: finalBooking.provider_payout ?? providerPayout,
           whatsapp_sent: whatsappSent,
+          whatsapp_skip_reason: whatsappSkipReason,
           whatsapp_response: whatsappResponse,
           updated_booking: finalBooking,
         }),
