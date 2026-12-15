@@ -56,12 +56,17 @@ export default {
         );
       }
 
+      const cleanSupabaseUrl = env.SUPABASE_URL
+        .trim()
+        .replace(/\/+$/, "")
+        .replace(/\/rest\/v1$/i, "");
+
       // १. Supabase मधून बुकिंग रेकॉर्ड मिळवणे
       const filterQuery = bookingId
         ? `id=eq.${encodeURIComponent(bookingId)}`
         : `booking_code=eq.${encodeURIComponent(bookingCode)}`;
 
-      const getUrl = `${env.SUPABASE_URL}/rest/v1/service_bookings?${filterQuery}&select=*`;
+      const getUrl = `${cleanSupabaseUrl}/rest/v1/service_bookings?${filterQuery}&select=*`;
       const getRes = await fetch(getUrl, {
         method: "GET",
         headers: {
@@ -108,7 +113,7 @@ export default {
         updatePayload.utr_or_ref = utrRef;
       }
 
-      const patchUrl = `${env.SUPABASE_URL}/rest/v1/service_bookings?id=eq.${encodeURIComponent(
+      const patchUrl = `${cleanSupabaseUrl}/rest/v1/service_bookings?id=eq.${encodeURIComponent(
         booking.id
       )}`;
       const patchRes = await fetch(patchUrl, {
