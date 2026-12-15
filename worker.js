@@ -234,3 +234,69 @@ function formatIndianPhone(rawPhone) {
   if (digits.length === 10) return `91${digits}`;
   return digits;
 }
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+
+    // उदाहरण: जेव्हा बुकिंग तयार होते किंवा पेमेंट 'paid' होते
+    if (url.pathname === "/api/mark-paid" && request.method === "POST") {
+      const booking = await request.json();
+
+      // येथे आधी Supabase मध्ये payment_status = 'paid' अपडेट करा...
+
+      // त्यानंतर WhatsApp नोटिफिकेशन पाठवणारे फंक्शन कॉल करा
+      const sent = await sendWhatsAppAndMarkSent(env, booking);
+
+      return new Response(JSON.stringify({ ok: true, whatsapp_sent: sent }), {
+        headers: { "Content-Type": "application/json" }
+      });
+    }
+
+    return new Response("Bharat Sewa Sathi Worker Running", { status: 200 });
+  }
+};
+
+// हे फंक्शन येथे ठेवा:
+async function sendWhatsAppAndMarkSent(env, booking) {
+  const messageText = `नमस्कार! *Bharat Sewa Sathi* मध्ये आपले स्वागत आहे.
+बुकिंग कोड: ${booking.booking_code}
+सेवा: ${booking.service_category}
+रक्कम: ₹${booking.total_amount}
+पेमेंट स्थिती: ${booking.payment_status}
+UTR: ${booking.utr_or_ref || 'प्रलंबित'}`;
+
+  const waResponse = await fetch(
+    `https://graph.facebook.com/v20.0/${env.WHATSAPP_PHONE_NUMBER_ID}/messages`,
+    {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${env.WHATSAPP_TOKEN}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        messaging_product: "whatsapp",
+        to: booking.customer_phone,
+        type: "text",
+        text: { body: messageText }
+      })
+    }
+  );
+
+  if (waResponse.ok) {
+    await fetch(
+      `${env.SUPABASE_URL}/rest/v1/service_bookings?id=eq.${booking.id}`,
+      {
+        method: "PATCH",
+        headers: {
+          "apikey": env.SUPABASE_SERVICE_ROLE_KEY,
+          "Authorization": `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+          "Content-Type": "application/json",
+          "Prefer": "return=minimal"
+        },
+        body: JSON.stringify({ whatsapp_sent: true })
+      }
+    );
+    return true;
+  }
+  return false;
+}
