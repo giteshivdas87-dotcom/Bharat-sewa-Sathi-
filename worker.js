@@ -134,7 +134,10 @@ export default {
       let whatsappTemplateError = null;
 
       const targetPhone = formatIndianPhone(
-        booking.customer_phone || booking.phone || env.TEST_WHATSAPP_PHONE
+        booking.customer_phone ||
+          booking.phone ||
+          body.customer_phone ||
+          env.TEST_WHATSAPP_PHONE
       );
 
       const waToken = (env.WHATSAPP_ACCESS_TOKEN || env.WHATSAPP_TOKEN || "").trim();
@@ -272,4 +275,4 @@ function formatIndianPhone(rawPhone) {
   if (!digits) return null;
   if (digits.length === 10) return `91${digits}`;
   return digits;
-                 }
+}
