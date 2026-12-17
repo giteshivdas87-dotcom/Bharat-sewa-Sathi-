@@ -14,12 +14,26 @@ export default {
       return new Response(null, { status: 204, headers: corsHeaders });
     }
 
+    const url = new URL(request.url);
+    const isPayPath =
+      url.pathname === "/api/pay" ||
+      url.pathname === "/pay" ||
+      url.pathname === "/";
+
     if (request.method === "GET") {
-      return reply({ ok: true, app: "Bharat Sewa Sathi API", status: "running" });
+      return reply({
+        ok: true,
+        app: "Bharat Sewa Sathi API",
+        status: "running",
+        endpoints: ["GET /", "POST /api/pay", "POST /pay"],
+      });
     }
 
-    if (request.method !== "POST") {
-      return reply({ ok: false, error: "फक्त POST किंवा GET विनंती मान्य आहे." }, 405);
+    if (request.method !== "POST" || !isPayPath) {
+      return reply(
+        { ok: false, error: "फक्त POST विनंती (उदा. /api/pay) मान्य आहे." },
+        405
+      );
     }
 
     if (!env.ADMIN_API_KEY) {
@@ -49,14 +63,18 @@ export default {
       }
 
       if (!orderId && !orderCode) {
-        return reply({ ok: false, error: "id किंवा booking_code / order_no आवश्यक आहे." }, 400);
+        return reply(
+          { ok: false, error: "id किंवा booking_code / order_no आवश्यक आहे." },
+          400
+        );
       }
 
       if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) {
         return reply(
           {
             ok: false,
-            error: "Cloudflare Secret मध्ये SUPABASE_URL किंवा SUPABASE_SERVICE_ROLE_KEY सेट नाही.",
+            error:
+              "Cloudflare Secret मध्ये SUPABASE_URL किंवा SUPABASE_SERVICE_ROLE_KEY सेट नाही.",
           },
           500
         );
@@ -84,7 +102,10 @@ export default {
 
       const orders = await getRes.json();
       if (!getRes.ok || !Array.isArray(orders) || orders.length === 0) {
-        return reply({ ok: false, error: "ऑर्डर रेकॉर्ड सापडला नाही.", details: orders }, 404);
+        return reply(
+          { ok: false, error: "ऑर्डर रेकॉर्ड सापडला नाही.", details: orders },
+          404
+        );
       }
 
       const order = orders[0];
@@ -119,7 +140,13 @@ export default {
         provider_payout: providerAmount,
         provider_amount: providerAmount,
         payment_status: paymentStatus,
-        status: paymentStatus === "paid" ? "paid" : (order.status ? String(order.status).toLowerCase() : "pending"),
+        payout_status: paymentStatus === "paid" ? "paid" : (order.payout_status || "pending"),
+        status:
+          paymentStatus === "paid"
+            ? "paid"
+            : order.status
+              ? String(order.status).toLowerCase()
+              : "pending",
         paid_at: paymentStatus === "paid" ? paidAt : order.paid_at,
       };
 
@@ -166,7 +193,8 @@ export default {
       if (paymentStatus !== "paid") {
         whatsappSkipReason = `payment_status is '${paymentStatus}', expected 'paid'`;
       } else if (order.whatsapp_sent === true && order.payment_status === "paid" && !resend) {
-        whatsappSkipReason = "मेसेज आधीच पाठवला आहे (पुन्हा पाठवण्यासाठी resend: true द्या)";
+        whatsappSkipReason =
+          "मेसेज आधीच पाठवला आहे (पुन्हा पाठवण्यासाठी resend: true द्या)";
       } else if (!waPhoneNumberId) {
         whatsappSkipReason = "WHATSAPP_PHONE_NUMBER_ID missing";
       } else if (!waToken) {
@@ -268,7 +296,11 @@ export default {
       });
     } catch (err) {
       return reply(
-        { ok: false, error: "सर्व्हरवर अनपेक्षित त्रुटी आली.", message: err.message },
+        {
+          ok: false,
+          error: "सर्व्हरवर अनपेक्षित त्रुटी आली.",
+          message: err.message,
+        },
         500
       );
     }
