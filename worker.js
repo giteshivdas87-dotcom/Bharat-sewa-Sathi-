@@ -25,19 +25,21 @@ export default {
     if (!env.ADMIN_API_KEY) {
       return reply({ ok: false, error: "सर्व्हरवर ADMIN_API_KEY सेट नाही." }, 500);
     }
+
     const authHeader = request.headers.get("Authorization") || "";
     const providedKey = authHeader.startsWith("Bearer ")
       ? authHeader.slice(7).trim()
       : "";
+
     if (!safeEqual(providedKey, env.ADMIN_API_KEY.trim())) {
       return reply({ ok: false, error: "परवानगी नाही (Unauthorized)." }, 401);
     }
 
     try {
       const body = await request.json();
-      const bookingId = body.id || body.booking_id || null;
-      const bookingCode = body.booking_code || null;
-      const paymentStatus = body.payment_status || "paid";
+      const orderId = body.id || body.order_id || body.booking_id || null;
+      const orderCode = body.booking_code || body.order_no || null;
+      const paymentStatus = String(body.payment_status || "paid").toLowerCase();
       const utrRef = body.utr_or_ref || body.utr_number || body.utr || null;
       const resend = body.resend === true;
 
@@ -46,8 +48,8 @@ export default {
         return reply({ ok: false, error: "payment_status अमान्य आहे." }, 400);
       }
 
-      if (!bookingId && !bookingCode) {
-        return reply({ ok: false, error: "id किंवा booking_code आवश्यक आहे." }, 400);
+      if (!orderId && !orderCode) {
+        return reply({ ok: false, error: "id किंवा booking_code / order_no आवश्यक आहे." }, 400);
       }
 
       if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) {
@@ -71,44 +73,61 @@ export default {
         "Content-Type": "application/json",
       };
 
-      const filterQuery = bookingId
-        ? `id=eq.${encodeURIComponent(bookingId)}`
-        : `booking_code=eq.${encodeURIComponent(bookingCode)}`;
+      const filterQuery = orderId
+        ? `id=eq.${encodeURIComponent(orderId)}`
+        : `or=(booking_code.eq.${encodeURIComponent(orderCode)},order_no.eq.${encodeURIComponent(orderCode)})`;
 
       const getRes = await fetch(
-        `${cleanSupabaseUrl}/rest/v1/service_bookings?${filterQuery}&select=*`,
+        `${cleanSupabaseUrl}/rest/v1/orders?${filterQuery}&select=*&limit=1`,
         { method: "GET", headers: sbHeaders }
       );
 
-      const bookings = await getRes.json();
-      if (!getRes.ok || !Array.isArray(bookings) || bookings.length === 0) {
-        return reply({ ok: false, error: "बुकिंग रेकॉर्ड सापडला नाही.", details: bookings }, 404);
+      const orders = await getRes.json();
+      if (!getRes.ok || !Array.isArray(orders) || orders.length === 0) {
+        return reply({ ok: false, error: "ऑर्डर रेकॉर्ड सापडला नाही.", details: orders }, 404);
       }
 
-      const booking = bookings[0];
+      const order = orders[0];
 
-      const totalAmount = Number(body.total_amount ?? booking.total_amount ?? 0);
+      const rawAmount =
+        body.total_amount ??
+        body.amount ??
+        body.price ??
+        order.total_amount ??
+        order.amount ??
+        order.price ??
+        0;
+
+      const totalAmount = Number(rawAmount);
       if (!Number.isFinite(totalAmount) || totalAmount < 0) {
-        return reply({ ok: false, error: "total_amount अमान्य आहे." }, 400);
+        return reply({ ok: false, error: "रक्कम अमान्य आहे." }, 400);
       }
+
       const commissionRate = 20;
       const commissionAmount = Number(((totalAmount * commissionRate) / 100).toFixed(2));
-      const providerPayout = Number((totalAmount - commissionAmount).toFixed(2));
+      const providerAmount = Number((totalAmount - commissionAmount).toFixed(2));
       const paidAt = new Date().toISOString();
 
       const updatePayload = {
+        price: totalAmount,
+        amount: totalAmount,
         total_amount: totalAmount,
         commission_rate: commissionRate,
+        commission: commissionAmount,
+        owner_commission: commissionAmount,
+        commission_amount: commissionAmount,
+        provider_payout: providerAmount,
+        provider_amount: providerAmount,
         payment_status: paymentStatus,
-        paid_at: paymentStatus === "paid" ? paidAt : booking.paid_at,
+        status: paymentStatus === "paid" ? "paid" : (order.status ? String(order.status).toLowerCase() : "pending"),
+        paid_at: paymentStatus === "paid" ? paidAt : order.paid_at,
       };
+
       if (utrRef) {
         updatePayload.utr_or_ref = utrRef;
       }
 
-      const patchUrl = `${cleanSupabaseUrl}/rest/v1/service_bookings?id=eq.${encodeURIComponent(
-        booking.id
-      )}`;
+      const patchUrl = `${cleanSupabaseUrl}/rest/v1/orders?id=eq.${encodeURIComponent(order.id)}`;
       const patchRes = await fetch(patchUrl, {
         method: "PATCH",
         headers: { ...sbHeaders, Prefer: "return=representation" },
@@ -120,7 +139,7 @@ export default {
         return reply(
           {
             ok: false,
-            error: "Supabase मध्ये रेकॉर्ड अपडेट करताना त्रुटी आली.",
+            error: "Supabase मध्ये orders रेकॉर्ड अपडेट करताना त्रुटी आली.",
             details: updatedRows,
           },
           500
@@ -134,8 +153,8 @@ export default {
       let whatsappTemplateError = null;
 
       const targetPhone = formatIndianPhone(
-        booking.customer_phone ||
-          booking.phone ||
+        order.customer_phone ||
+          order.mobile ||
           body.customer_phone ||
           env.TEST_WHATSAPP_PHONE
       );
@@ -146,7 +165,7 @@ export default {
 
       if (paymentStatus !== "paid") {
         whatsappSkipReason = `payment_status is '${paymentStatus}', expected 'paid'`;
-      } else if (booking.whatsapp_sent === true && booking.payment_status === "paid" && !resend) {
+      } else if (order.whatsapp_sent === true && order.payment_status === "paid" && !resend) {
         whatsappSkipReason = "मेसेज आधीच पाठवला आहे (पुन्हा पाठवण्यासाठी resend: true द्या)";
       } else if (!waPhoneNumberId) {
         whatsappSkipReason = "WHATSAPP_PHONE_NUMBER_ID missing";
@@ -155,12 +174,8 @@ export default {
       } else if (!targetPhone) {
         whatsappSkipReason = "targetPhone missing";
       } else {
-        const serviceName =
-          booking.service_category ||
-          booking.service_name ||
-          booking.service_type ||
-          "सेवा";
-        const codeText = String(booking.booking_code || booking.id);
+        const serviceName = order.service_name || "सेवा";
+        const codeText = String(order.booking_code || order.order_no || order.id);
         const amountText = totalAmount.toFixed(2);
 
         const waUrl = `https://graph.facebook.com/v21.0/${waPhoneNumberId}/messages`;
@@ -207,6 +222,7 @@ export default {
             `एकूण रक्कम: ₹${amountText}\n` +
             `पेमेंट स्थिती: पेड\n` +
             `धन्यवाद!`;
+
           result = await sendWa({
             messaging_product: "whatsapp",
             recipient_type: "individual",
@@ -231,23 +247,24 @@ export default {
         }
       }
 
-      const finalBooking = updatedRows[0] || booking;
+      const finalOrder = updatedRows[0] || order;
 
       return reply({
         ok: true,
-        booking_id: booking.id,
-        booking_code: booking.booking_code,
+        order_id: order.id,
+        booking_code: finalOrder.booking_code || finalOrder.order_no || order.id,
         payment_status: paymentStatus,
         total_amount: totalAmount,
         commission_rate: commissionRate,
-        commission_amount: finalBooking.commission_amount ?? commissionAmount,
-        provider_payout: finalBooking.provider_payout ?? providerPayout,
+        commission_amount: finalOrder.commission_amount ?? commissionAmount,
+        provider_amount: finalOrder.provider_amount ?? providerAmount,
+        provider_payout: finalOrder.provider_payout ?? providerAmount,
         whatsapp_sent: whatsappSent,
         whatsapp_mode: whatsappMode,
         whatsapp_skip_reason: whatsappSkipReason,
         whatsapp_template_error: whatsappTemplateError,
         whatsapp_response: whatsappResponse,
-        updated_booking: finalBooking,
+        updated_order: finalOrder,
       });
     } catch (err) {
       return reply(
