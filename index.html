@@ -71,7 +71,7 @@ th,td{border-bottom:1px solid var(--border);padding:8px 6px;text-align:left}
     <input id="cityInput" type="text" placeholder="उदा. वाघोली, पुणे, मुंबई, बेंगळुरू" />
   </div>
   <div class="field">
-    <label id="addressLabel" for="addressArea">पत्ता / परिसर</label>
+    <label id="addressLabel" for="addressArea">पत्ता / परिसर *</label>
     <input id="addressArea" type="text" placeholder="वाडी / सोसायटी / पूर्ण पत्ता" />
   </div>
 
@@ -97,11 +97,11 @@ th,td{border-bottom:1px solid var(--border);padding:8px 6px;text-align:left}
 
 <script>
 const OWNER_WHATSAPP = "919545161987";
+const WORKER_API_URL = "https://bharat-sewa-sathi-api.giteshivdas87.workers.dev";
 const SUPABASE_URL = "https://cnsvyhupuiydqqjlymbe.supabase.co";
 const KEY = "sb_publishable_TFx-alYKPps6EsXUoPFdhw_0_Jk8nNt";
 const HEADERS = { apikey: KEY, Authorization: "Bearer " + KEY };
 
-// ईमेल पाठवायचे असल्यास Worker किंवा Resend एंडपॉइंट येथे द्या
 const EMAIL_NOTIFY_URL = "";
 
 const BASE_SERVICES = [
@@ -117,16 +117,15 @@ const list = $("serviceList"), nameEl = $("fullName"), mobileEl = $("mobileNo"),
   submitBtn = $("submitBtn"), box = $("confirmBox");
 let selected = null, sending = false;
 
-const isHome = () => selected && /इलेक्ट्रिशियन|प्लंबर|बांधकाम|इलेक्ट्रिकल|पाण्याची|इतर|construction|electrical|water|other/i.test(selected.name);
-
 function validate() {
   mobileEl.value = mobileEl.value.replace(/\D/g, "");
-  const ok = !sending && selected &&
+  const amount = Number(selected?.price) || 0;
+  const ok = !sending && selected && amount > 0 &&
     nameEl.value.trim().length >= 2 &&
     /^[6-9]\d{9}$/.test(mobileEl.value) &&
     stateEl.value.trim().length >= 2 &&
     cityEl.value.trim().length >= 2 &&
-    (!isHome() || addrEl.value.trim().length >= 2);
+    addrEl.value.trim().length >= 2;
   submitBtn.disabled = !ok;
   submitBtn.classList.toggle("ready", !!ok);
 }
@@ -158,7 +157,6 @@ function renderServiceCards(rows) {
       $("selectedName").textContent = s.name;
       $("selectedPrice").textContent = "₹" + Number(s.price);
       $("selectedBar").style.display = "block";
-      $("addressLabel").textContent = "पत्ता / परिसर" + (isHome() ? " *" : "");
       validate();
     });
   });
@@ -201,15 +199,16 @@ async function loadLedger() {
     tbody.textContent = "";
     if (!Array.isArray(rows)) return;
     rows.forEach((r) => {
-      const amt = Number(r.total_amount ?? r.amount) || 0;
-      const comm = Number(r.owner_commission ?? r.commission) || Number((amt * 0.20).toFixed(2));
-      const pay = Number(r.provider_payout) || Number((amt - comm).toFixed(2));
+      const amt = Number(r.total_amount ?? r.amount ?? r.price) || 0;
+      const comm = Number(r.commission_amount ?? r.owner_commission ?? r.commission) || Number((amt * 0.20).toFixed(2));
+      const pay = Number(r.provider_amount ?? r.provider_payout) || Number((amt - comm).toFixed(2));
+      const statusLabel = r.payment_status || r.payout_status || r.status || "pending";
       const tr = document.createElement("tr");
       addText(tr, "td", "", (r.customer_name || "-") + " (" + (r.city || "-") + ")");
       addText(tr, "td", "", r.service_name || r.service_id || "-");
       addText(tr, "td", "", "₹" + amt);
       addText(tr, "td", "", "₹" + comm);
-      addText(tr, "td", "", "₹" + pay + " (" + (r.payout_status || r.status || "pending") + ")");
+      addText(tr, "td", "", "₹" + pay + " (" + statusLabel + ")");
       tbody.appendChild(tr);
     });
   } catch (e) {}
@@ -245,6 +244,7 @@ submitBtn.addEventListener("click", async () => {
   try {
     const payload = {
       order_no: orderNo,
+      booking_code: orderNo,
       service_name: selected.name,
       customer_name: name,
       mobile: mobile,
@@ -252,13 +252,18 @@ submitBtn.addEventListener("click", async () => {
       state: stateVal,
       city: cityVal,
       address: address,
+      price: amount,
       amount: amount,
       commission: commission,
       total_amount: amount,
+      commission_rate: 20,
+      commission_amount: commission,
       owner_commission: commission,
+      provider_amount: payout,
       provider_payout: payout,
       payout_status: "pending",
-      status: "Pending",
+      payment_status: "pending",
+      status: "pending",
       assigned_provider: providerText
     };
     const res = await fetch(SUPABASE_URL + "/rest/v1/orders", {
@@ -280,17 +285,27 @@ submitBtn.addEventListener("click", async () => {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          order_no: orderNo, customer_name: name, customer_phone: mobile,
+          order_no: orderNo, booking_code: orderNo, customer_name: name, customer_phone: mobile,
           state: stateVal, city: cityVal, address, service_name: selected.name,
-          total_amount: amount, owner_commission: commission,
-          provider_payout: payout, provider: providerText
+          total_amount: amount, commission_rate: 20, commission_amount: commission,
+          owner_commission: commission, provider_amount: payout, provider_payout: payout,
+          provider: providerText
         })
       });
     } catch (e) {}
   }
 
-  sending = false; validate();
-  if (saved) loadLedger();
+  sending = false;
+  if (saved) {
+    nameEl.value = "";
+    mobileEl.value = "";
+    cityEl.value = "";
+    addrEl.value = "";
+    validate();
+    loadLedger();
+  } else {
+    validate();
+  }
 
   const text = "नमस्कार भारत सेवा साथी,\nऑर्डर क्र.: " + orderNo +
     "\nसेवा: " + selected.name + " (₹" + amount + ")" +
