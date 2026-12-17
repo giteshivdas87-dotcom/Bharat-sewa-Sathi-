@@ -98,6 +98,7 @@
       border-radius: 999px;
       font-size: 12px;
       font-weight: 700;
+      margin-left: 6px;
     }
     .badge.paid {
       background: #dcfce7;
@@ -146,7 +147,7 @@
         <input
           id="workerUrl"
           type="url"
-          value="https://bharat-sewa-sathi.giteshivdas87.workers.dev"
+          value="https://bharat-sewa-sathi-api.giteshivdas87.workers.dev"
           placeholder="https://...workers.dev"
         />
 
@@ -158,10 +159,10 @@
         />
 
         <button id="saveCfg" type="button">सेटिंग्ज जतन करा</button>
-        <div class="msg" id="m2" role="status">सज्ज: सेटिंग्ज भरा किंवा बुकिंग्ज लोड करा.</div>
+        <div class="msg" id="m2" role="status">सज्ज: सेटिंग्ज भरा किंवा ऑर्डर्स लोड करा.</div>
       </div>
 
-      <h2>बुकिंग्ज / ऑर्डर</h2>
+      <h2>ऑर्डर्स (public.orders)</h2>
       <button class="ghost" id="ref" type="button" style="margin-bottom:10px">यादी पुन्हा लोड करा</button>
       <div id="orders"></div>
 
@@ -171,13 +172,12 @@
   </main>
 
   <script>
-    const STORAGE_URL_KEY = "bss_worker_url";
+    const STORAGE_URL_KEY = "bss_worker_url_api";
     const STORAGE_ADMIN_KEY = "bss_admin_api_key";
-    const DEFAULT_WORKER_URL = "https://bharat-sewa-sathi.giteshivdas87.workers.dev";
+    const DEFAULT_WORKER_URL = "https://bharat-sewa-sathi-api.giteshivdas87.workers.dev";
 
-    // पर्यायी: जर Supabase anon key/url वापरत असाल तर खाली टाका (किंवा Worker मधूनही काम चालते)
-    const SUPABASE_URL = "";
-    const SUPABASE_ANON_KEY = "";
+    const SUPABASE_URL = "https://cnsvyhupuiydqqjlymbe.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_TFx-alYKPps6EsXUoPFdhw_0_Jk8nNt";
 
     const workerUrlInput = document.getElementById("workerUrl");
     const adminKeyInput = document.getElementById("adminKey");
@@ -194,7 +194,11 @@
 
     function getWorkerUrl() {
       const raw = (workerUrlInput.value || localStorage.getItem(STORAGE_URL_KEY) || DEFAULT_WORKER_URL).trim();
-      return raw.replace(/\/+$/, "");
+      const cleaned = raw.replace(/\/+$/, "");
+      if (cleaned.includes("bharat-sewa-sathi.giteshivdas87.workers.dev") && !cleaned.includes("bharat-sewa-sathi-api")) {
+        return DEFAULT_WORKER_URL;
+      }
+      return cleaned;
     }
 
     function getAdminKey() {
@@ -204,7 +208,7 @@
     function loadSavedConfig() {
       const savedUrl = localStorage.getItem(STORAGE_URL_KEY);
       const savedKey = localStorage.getItem(STORAGE_ADMIN_KEY);
-      if (savedUrl) workerUrlInput.value = savedUrl;
+      workerUrlInput.value = savedUrl && savedUrl.includes("bharat-sewa-sathi-api") ? savedUrl : DEFAULT_WORKER_URL;
       if (savedKey) adminKeyInput.value = savedKey;
     }
 
@@ -215,10 +219,11 @@
         setStatus("कृपया वैध Cloudflare Worker URL टाका.", "err");
         return;
       }
+      workerUrlInput.value = url;
       localStorage.setItem(STORAGE_URL_KEY, url);
       localStorage.setItem(STORAGE_ADMIN_KEY, key);
       setStatus("सेटिंग्ज जतन केल्या आहेत (" + url + ").", "ok");
-      renderOrders([]);
+      loadOrders();
     });
 
     function calcCommission(amount) {
@@ -242,12 +247,12 @@
       if (!Array.isArray(bookings) || bookings.length === 0) {
         ordersEl.innerHTML = `
           <div class="card">
-            <div><strong>मॅन्युअल / थेट बुकिंग पडताळणी</strong></div>
-            <div class="meta">बुकिंग ID किंवा Booking Code टाकून पेमेंट <strong>Paid</strong> करा आणि WhatsApp अलर्ट पाठवा.</div>
+            <div><strong>मॅन्युअल / थेट ऑर्डर पडताळणी</strong></div>
+            <div class="meta">ऑर्डर ID किंवा Booking Code टाकून पेमेंट <strong>Paid</strong> करा आणि WhatsApp अलर्ट पाठवा.</div>
             <div class="row">
               <div>
-                <label>Booking ID किंवा Booking Code</label>
-                <input type="text" id="manual_code" placeholder="उदा. BSS-1001 किंवा uuid" />
+                <label>Order ID किंवा Booking Code</label>
+                <input type="text" id="manual_code" placeholder="उदा. BSS-123456 किंवा id" />
               </div>
               <div>
                 <label>ग्राहक फोन (ऐच्छिक, 10 अंक)</label>
@@ -286,7 +291,7 @@
           const utr = document.getElementById("manual_utr").value.trim();
 
           if (!rawCode) {
-            setStatus("कृपया Booking ID किंवा Booking Code टाका.", "err");
+            setStatus("कृपया Order ID किंवा Booking Code टाका.", "err");
             return;
           }
 
@@ -306,27 +311,31 @@
 
       ordersEl.innerHTML = "";
       bookings.forEach((b) => {
-        const codeOrId = b.booking_code || b.id;
-        const status = (b.payment_status || "pending").toLowerCase();
+        const codeOrId = b.booking_code || b.order_no || b.id;
+        const status = String(b.payment_status || b.status || "pending").toLowerCase();
         const badgeClass = status === "paid" ? "paid" : "pending";
-        const c = calcCommission(b.total_amount);
+        const initialAmount = Number(b.total_amount ?? b.amount ?? b.price ?? 0);
+        const c = calcCommission(initialAmount);
+        const phoneText = b.customer_phone || b.mobile || "-";
+        const serviceText = b.service_name || b.service_category || b.service_type || "सेवा";
 
         const card = document.createElement("div");
         card.className = "card";
         card.innerHTML = `
           <div>
-            <strong>बुकिंग: ${escapeHtml(String(codeOrId))}</strong>
+            <strong>ऑर्डर: ${escapeHtml(String(codeOrId))}</strong>
             <span class="badge ${badgeClass}">${escapeHtml(status.toUpperCase())}</span>
           </div>
           <div class="meta">
-            सेवा: ${escapeHtml(String(b.service_category || b.service_name || b.service_type || "सेवा"))} |
-            फोन: ${escapeHtml(String(b.customer_phone || b.phone || "-"))} |
+            ग्राहक: ${escapeHtml(String(b.customer_name || "-"))} (${escapeHtml(String(b.city || "-"))}) |
+            सेवा: ${escapeHtml(String(serviceText))} |
+            फोन: ${escapeHtml(String(phoneText))} |
             WhatsApp Sent: <strong>${b.whatsapp_sent ? "Yes" : "No"}</strong>
           </div>
           <div class="row">
             <div>
               <label>एकूण रक्कम (₹)</label>
-              <input type="number" class="amt-input" value="${Number(b.total_amount || 0)}" min="0" step="0.01" />
+              <input type="number" class="amt-input" value="${initialAmount}" min="0" step="0.01" />
             </div>
             <div>
               <label>UTR / Reference No.</label>
@@ -350,7 +359,7 @@
         paidBtn.addEventListener("click", async () => {
           await verifyPaidAndSendWhatsapp({
             id: b.id || null,
-            booking_code: b.booking_code || null,
+            booking_code: b.booking_code || b.order_no || null,
             total_amount: Number(amtInput.value) || 0,
             utr_or_ref: utrInput.value.trim() || null,
             payment_status: "paid",
@@ -409,15 +418,16 @@
         const c = calcCommission(data.total_amount ?? payload.total_amount);
         setStatus(
           `यशस्वी!\n` +
-          `बुकिंग: ${data.booking_code || data.booking_id || "-"}\n` +
+          `ऑर्डर: ${data.booking_code || data.order_id || "-"}\n` +
           `पेमेंट स्थिती: ${data.payment_status}\n` +
-          `एकूण रक्कम: ₹${c.total.toFixed(2)} | कमिशन (20%): ₹${(data.commission_amount ?? c.commission)} | पेआउट (80%): ₹${(data.provider_payout ?? c.payout)}\n` +
+          `एकूण रक्कम: ₹${c.total.toFixed(2)} | कमिशन (20%): ₹${(data.commission_amount ?? c.commission)} | पेआउट (80%): ₹${(data.provider_amount ?? data.provider_payout ?? c.payout)}\n` +
           `WhatsApp Sent: ${data.whatsapp_sent ? "होय (true)" : "नाही (false)"}\n` +
           (data.whatsapp_skip_reason ? `WhatsApp Note: ${data.whatsapp_skip_reason}\n` : "") +
           (data.whatsapp_template_error ? `Template Error: ${JSON.stringify(data.whatsapp_template_error)}\n` : "") +
           (data.whatsapp_response ? `WhatsApp Response: ${JSON.stringify(data.whatsapp_response)}` : ""),
           data.whatsapp_sent ? "ok" : ""
         );
+        await loadOrders();
       } catch (err) {
         setStatus("नेटवर्क / Fetch त्रुटी: " + err.message, "err");
       } finally {
@@ -431,14 +441,14 @@
     async function loadOrders() {
       if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
         renderOrders([]);
-        setStatus("बुकिंग ID / Booking Code टाकून थेट 'पेमेंट पडताळणी (Paid) व WhatsApp पाठवा' दाबा.", "");
+        setStatus("ऑर्डर ID / Booking Code टाकून थेट 'पेमेंट पडताळणी (Paid) व WhatsApp पाठवा' दाबा.", "");
         return;
       }
 
-      setStatus("बुकिंग्ज लोड करत आहे...", "");
+      setStatus("ऑर्डर्स लोड करत आहे...", "");
       try {
         const cleanUrl = SUPABASE_URL.replace(/\/+$/, "");
-        const res = await fetch(`${cleanUrl}/rest/v1/service_bookings?select=*&order=created_at.desc&limit=25`, {
+        const res = await fetch(`${cleanUrl}/rest/v1/orders?select=*&order=id.desc&limit=25`, {
           headers: {
             apikey: SUPABASE_ANON_KEY,
             Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
@@ -447,11 +457,11 @@
         const rows = await res.json();
         if (!res.ok || !Array.isArray(rows)) {
           renderOrders([]);
-          setStatus("Supabase वरून यादी आली नाही; मॅन्युअल बुकिंग ID/Code वापरू शकता.", "err");
+          setStatus("Supabase वरून यादी आली नाही; मॅन्युअल ऑर्डर ID/Code वापरू शकता.", "err");
           return;
         }
         renderOrders(rows);
-        setStatus(`${rows.length} बुकिंग्ज लोड झाले.`, "ok");
+        setStatus(`${rows.length} ऑर्डर्स लोड झाले.`, "ok");
       } catch (err) {
         renderOrders([]);
         setStatus("यादी लोड करताना त्रुटी: " + err.message, "err");
