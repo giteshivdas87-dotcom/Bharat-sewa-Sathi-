@@ -43,8 +43,20 @@ async function handleCreateBooking(request, env) {
     if (!ALLOWED_CATEGORIES.has(category)) {
       return json({ error: "अवैध सेवा प्रकार." }, 400);
     }
-    if (!customerName || phone.length !== 10 || !location || !Number.isFinite(estimatedAmount) || estimatedAmount <= 0) {
+    if (
+      !customerName ||
+      phone.length !== 10 ||
+      !location ||
+      !Number.isFinite(estimatedAmount) ||
+      estimatedAmount <= 0
+    ) {
       return json({ error: "कृपया सर्व आवश्यक माहिती योग्य भरा." }, 400);
+    }
+
+    const supabaseUrl = String(env.SUPABASE_URL || "").replace(/\/+$/, "");
+    const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!supabaseUrl || !serviceKey) {
+      return json({ error: "Supabase secrets कॉन्फिगर केलेले नाहीत." }, 500);
     }
 
     const commissionRate = 0.2;
@@ -52,11 +64,11 @@ async function handleCreateBooking(request, env) {
     const providerPayout = Math.round((estimatedAmount - commissionAmount) * 100) / 100;
 
     // 1. Supabase REST API मध्ये बुकिंग सेव्ह करा
-    const dbRes = await fetch(`${env.SUPABASE_URL}/rest/v1/bookings`, {
+    const dbRes = await fetch(`${supabaseUrl}/rest/v1/bookings`, {
       method: "POST",
       headers: {
-        apikey: env.SUPABASE_SERVICE_ROLE_KEY,
-        Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+        apikey: serviceKey,
+        Authorization: `Bearer ${serviceKey}`,
         "Content-Type": "application/json",
         Prefer: "return=representation",
       },
@@ -76,7 +88,14 @@ async function handleCreateBooking(request, env) {
 
     if (!dbRes.ok) {
       const details = await dbRes.text();
-      return json({ error: "Supabase मध्ये बुकिंग सेव्ह झाले नाही.", details }, 500);
+      return json(
+        {
+          error: "Supabase मध्ये बुकिंग सेव्ह झाले नाही.",
+          status: dbRes.status,
+          details,
+        },
+        500
+      );
     }
 
     const rows = await dbRes.json();
@@ -112,14 +131,15 @@ async function handleCreateBooking(request, env) {
     }
 
     // 3. Meta WhatsApp Cloud API अलर्ट
+    const waToken = env.WHATSAPP_ACCESS_TOKEN || env.WHATSAPP_TOKEN;
     let whatsappSent = false;
-    if (env.WHATSAPP_TOKEN && env.WHATSAPP_PHONE_NUMBER_ID && env.ADMIN_WHATSAPP) {
+    if (waToken && env.WHATSAPP_PHONE_NUMBER_ID && env.ADMIN_WHATSAPP) {
       const waRes = await fetch(
         `https://graph.facebook.com/v21.0/${env.WHATSAPP_PHONE_NUMBER_ID}/messages`,
         {
           method: "POST",
           headers: {
-            Authorization: `Bearer ${env.WHATSAPP_TOKEN}`,
+            Authorization: `Bearer ${waToken}`,
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
