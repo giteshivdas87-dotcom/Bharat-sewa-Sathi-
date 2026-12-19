@@ -175,6 +175,7 @@
     const STORAGE_URL_KEY = "bss_worker_url_api";
     const STORAGE_ADMIN_KEY = "bss_admin_api_key";
     const DEFAULT_WORKER_URL = "https://bharat-sewa-sathi-api.giteshivdas87.workers.dev";
+    const VERIFY_PAID_PATH = "/api/admin/orders/verify-paid";
 
     const SUPABASE_URL = "https://cnsvyhupuiydqqjlymbe.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_TFx-alYKPps6EsXUoPFdhw_0_Jk8nNt";
@@ -314,9 +315,9 @@
         const codeOrId = b.booking_code || b.order_no || b.id;
         const status = String(b.payment_status || b.status || "pending").toLowerCase();
         const badgeClass = status === "paid" ? "paid" : "pending";
-        const initialAmount = Number(b.total_amount ?? b.amount ?? b.price ?? 0);
+        const initialAmount = Number(b.total_amount ?? b.estimated_amount ?? b.amount ?? b.price ?? 0);
         const c = calcCommission(initialAmount);
-        const phoneText = b.customer_phone || b.mobile || "-";
+        const phoneText = b.customer_phone || b.phone || b.mobile || "-";
         const serviceText = b.service_name || b.service_category || b.service_type || "सेवा";
 
         const card = document.createElement("div");
@@ -327,7 +328,7 @@
             <span class="badge ${badgeClass}">${escapeHtml(status.toUpperCase())}</span>
           </div>
           <div class="meta">
-            ग्राहक: ${escapeHtml(String(b.customer_name || "-"))} (${escapeHtml(String(b.city || "-"))}) |
+            ग्राहक: ${escapeHtml(String(b.customer_name || "-"))} (${escapeHtml(String(b.location || b.city || "-"))}) |
             सेवा: ${escapeHtml(String(serviceText))} |
             फोन: ${escapeHtml(String(phoneText))} |
             WhatsApp Sent: <strong>${b.whatsapp_sent ? "Yes" : "No"}</strong>
@@ -395,7 +396,7 @@
       setStatus("Worker कडे विनंती पाठवत आहे...", "");
 
       try {
-        const res = await fetch(workerUrl, {
+        const res = await fetch(`${workerUrl}${VERIFY_PAID_PATH}`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -448,12 +449,20 @@
       setStatus("ऑर्डर्स लोड करत आहे...", "");
       try {
         const cleanUrl = SUPABASE_URL.replace(/\/+$/, "");
-        const res = await fetch(`${cleanUrl}/rest/v1/orders?select=*&order=id.desc&limit=25`, {
+        let res = await fetch(`${cleanUrl}/rest/v1/orders?select=*&order=created_at.desc&limit=25`, {
           headers: {
             apikey: SUPABASE_ANON_KEY,
             Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
           },
         });
+        if (!res.ok) {
+          res = await fetch(`${cleanUrl}/rest/v1/orders?select=*&order=id.desc&limit=25`, {
+            headers: {
+              apikey: SUPABASE_ANON_KEY,
+              Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+            },
+          });
+        }
         const rows = await res.json();
         if (!res.ok || !Array.isArray(rows)) {
           renderOrders([]);
