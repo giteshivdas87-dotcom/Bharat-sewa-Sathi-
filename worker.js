@@ -87,7 +87,7 @@ async function handleCreateBooking(request, env) {
         phone,
         location,
         notes,
-        estimated_amount: split.total,
+        total_amount: split.total,
         commission_rate: split.commissionRate,
         commission_amount: split.commissionAmount,
         provider_payout: split.providerPayout,
@@ -219,7 +219,7 @@ async function handleVerifyPaid(request, env) {
     const baseAmount =
       Number(body.total_amount) > 0
         ? Number(body.total_amount)
-        : Number(existing.estimated_amount || existing.total_amount || 0);
+        : Number(existing.total_amount || existing.amount || 0);
     const split = calcSplit(baseAmount);
 
     const patchRes = await fetch(`${supabaseUrl}/rest/v1/orders?id=eq.${encodeURIComponent(existing.id)}`, {
@@ -234,7 +234,7 @@ async function handleVerifyPaid(request, env) {
         status: "paid",
         payment_status: "paid",
         utr_or_ref: body.utr_or_ref || existing.utr_or_ref || null,
-        estimated_amount: split.total,
+        total_amount: split.total,
         commission_rate: split.commissionRate,
         commission_amount: split.commissionAmount,
         provider_payout: split.providerPayout,
