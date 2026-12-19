@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>भारत सेवा साथी — Bharat Sewa Sathi</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --border: #cbd5e1;
+      --accent-bg: #eff6ff;
+      --accent-text: #1e3a8a;
+      --ok: #15803d;
+      --err: #b91c1c;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    header {
+      background: linear-gradient(135deg, #0f172a 0%, #1d4ed8 100%);
+      color: #ffffff;
+      padding: 28px 16px;
+      text-align: center;
+    }
+    header h1 {
+      margin: 0 0 6px;
+      font-size: 1.75rem;
+    }
+    header p {
+      margin: 0;
+      opacity: 0.92;
+      font-size: 0.98rem;
+    }
+
+    main {
+      max-width: 720px;
+      margin: 24px auto;
+      padding: 0 16px;
+    }
+
+    .service-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .bss-card {
+      background: var(--card);
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+    }
+    .bss-card h2 {
+      margin: 0 0 16px;
+      font-size: 1.25rem;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 600px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    label {
+      display: block;
+      margin-bottom: 12px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #334155;
+    }
+    input,
+    select,
+    textarea {
+      display: block;
+      width: 100%;
+      margin-top: 6px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: #ffffff;
+      color: var(--text);
+    }
+    input:focus,
+    select:focus,
+    textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.15);
+    }
+
+    .bss-commission-preview {
+      margin: 6px 0 14px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: var(--accent-bg);
+      color: var(--accent-text);
+      font-size: 0.92rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: space-between;
+    }
+
+    button[type="submit"] {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button[type="submit"]:hover { background: var(--primary-hover); }
+    button[type="submit"]:disabled {
+      background: #94a3b8;
+      cursor: not-allowed;
+    }
+
+    #bssStatus {
+      margin-top: 14px;
+      font-size: 0.94rem;
+      font-weight: 600;
+      min-height: 22px;
+    }
+    .bss-ok { color: var(--ok); }
+    .bss-err { color: var(--err); }
+
+    footer {
+      max-width: 720px;
+      margin: 28px auto 36px;
+      padding: 0 16px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>भारत सेवा साथी (Bharat Sewa Sathi)</h1>
+    <p>ऑल-इंडिया सेवा बुकिंग — बांधकाम, इलेक्ट्रिकल, पाणी, सरकारी योजना व इतर सर्व कामे</p>
+  </header>
+
+  <main>
+    <div class="service-pills" aria-label="उपलब्ध सेवा">
+      <span class="pill">बांधकाम</span>
+      <span class="pill">इलेक्ट्रिकल</span>
+      <span class="pill">पाणी / प्लंबिंग</span>
+      <span class="pill">सरकारी योजना</span>
+      <span class="pill">इतर सेवा</span>
+    </div>
+
+    <section id="bss-service-booking" class="bss-card">
+      <h2>नवीन सेवा बुकिंग</h2>
+
+      <form id="bssBookingForm">
+        <label>
+          सेवा प्रकार
+          <select name="service_category" id="serviceCategory" required>
+            <option value="construction">बांधकाम (Construction)</option>
+            <option value="electrical">इलेक्ट्रिकल (Electrical)</option>
+            <option value="water">पाणी पुरवठा / प्लंबिंग (Water)</option>
+            <option value="govt_scheme">सरकारी योजना (Govt Scheme)</option>
+            <option value="other">इतर सर्व सेवा</option>
+          </select>
+        </label>
+
+        <div class="grid-2">
+          <label>
+            ग्राहकाचे नाव
+            <input type="text" name="customer_name" required placeholder="पूर्ण नाव" />
+          </label>
+
+          <label>
+            मोबाईल नंबर (WhatsApp सह)
+            <input type="tel" name="phone" required pattern="[0-9]{10}" maxlength="10" placeholder="98XXXXXXXX" />
+          </label>
+        </div>
+
+        <div class="grid-2">
+          <label>
+            राज्य / शहर / पत्ता (All-India)
+            <input type="text" name="location" required placeholder="उदा. वाघोली, पुणे / महाराष्ट्र" />
+          </label>
+
+          <label>
+            अंदाजित रक्कम (₹)
+            <input type="number" name="estimated_amount" id="estAmount" min="100" step="50" required value="1000" />
+          </label>
+        </div>
+
+        <div class="bss-commission-preview">
+          <span>प्लॅटफॉर्म कमिशन (२०%): <strong id="commissionPreview">₹200</strong></span>
+          <span>प्रोव्हायडर पेआउट: <strong id="payoutPreview">₹800</strong></span>
+        </div>
+
+        <label>
+          कामाचा तपशील
+          <textarea name="notes" rows="3" placeholder="उदा. ३-फेज वायरिंग, टाकी लिकेज, भिंत दुरुस्ती, कागदपत्र मदत"></textarea>
+        </label>
+
+        <button type="submit" id="bssSubmitBtn">बुकिंग सबमिट करा</button>
+        <div id="bssStatus" role="status" aria-live="polite"></div>
+      </form>
+    </section>
+  </main>
+
+  <footer>
+    Bharat Sewa Sathi • सर्व हक्क राखीव
+  </footer>
+
+  <script>
+    const WORKER_API_URL = "https://bharat-sewa-sathi.giteshivdas87.workers.dev/api/bookings";
+
+    const form = document.getElementById("bssBookingForm");
+    const amtInput = document.getElementById("estAmount");
+    const commPreview = document.getElementById("commissionPreview");
+    const payoutPreview = document.getElementById("payoutPreview");
+    const statusEl = document.getElementById("bssStatus");
+    const submitBtn = document.getElementById("bssSubmitBtn");
+
+    const updateCommission = () => {
+      const amount = Number(amtInput.value) || 0;
+      const commission = Math.round(amount * 0.2 * 100) / 100;
+      const payout = Math.round((amount - commission) * 100) / 100;
+      commPreview.textContent = `₹${commission}`;
+      payoutPreview.textContent = `₹${payout}`;
+    };
+
+    amtInput.addEventListener("input", updateCommission);
+    updateCommission();
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      submitBtn.disabled = true;
+      statusEl.className = "";
+      statusEl.textContent = "बुकिंग नोंदवले जात आहे...";
+
+      const payload = Object.fromEntries(new FormData(form).entries());
+      payload.estimated_amount = Number(payload.estimated_amount);
+
+      try {
+        const res = await fetch(WORKER_API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "सबमिट करताना त्रुटी आली.");
+
+        statusEl.className = "bss-ok";
+        statusEl.textContent = `बुकिंग यशस्वी! ऑर्डर ID: #${data.booking_id} | कमिशन (२०%): ₹${data.commission_amount}`;
+        form.reset();
+        updateCommission();
+      } catch (err) {
+        statusEl.className = "bss-err";
+        statusEl.textContent = `त्रुटी: ${err.message}`;
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
