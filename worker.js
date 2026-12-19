@@ -86,7 +86,6 @@ async function handleCreateBooking(request, env) {
         service_category: category,
         customer_name: customerName,
         phone,
-        notes: combinedNotes,
         total_amount: split.total,
         commission_rate: split.commissionRate,
         commission_amount: split.commissionAmount,
@@ -128,7 +127,7 @@ async function handleCreateBooking(request, env) {
             `रक्कम: ₹${split.total}`,
             `कमिशन (20%): ₹${split.commissionAmount}`,
             `प्रोव्हायडर पेआउट: ₹${split.providerPayout}`,
-            `तपशील: ${notes || "-"}`,
+            `तपशील: ${combinedNotes}`,
           ].join("\n"),
         }),
       }).catch(() => null);
@@ -151,7 +150,7 @@ async function handleCreateBooking(request, env) {
             to: env.ADMIN_WHATSAPP,
             type: "text",
             text: {
-              body: `Bharat Sewa Sathi #${created.id}\nसेवा: ${category}\nनाव: ${customerName} (${phone})\nठिकाण: ${location}\nरक्कम: ₹${split.total} | कमिशन: ₹${split.commissionAmount}`,
+              body: `Bharat Sewa Sathi #${created.id}\nसेवा: ${category}\nनाव: ${customerName} (${phone})\n${combinedNotes}\nरक्कम: ₹${split.total} | कमिशन: ₹${split.commissionAmount}`,
             },
           }),
         }
