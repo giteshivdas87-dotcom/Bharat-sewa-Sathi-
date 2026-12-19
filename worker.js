@@ -85,7 +85,6 @@ async function handleCreateBooking(request, env) {
       body: JSON.stringify({
         service_category: category,
         customer_name: customerName,
-        phone,
         total_amount: split.total,
         commission_rate: split.commissionRate,
         commission_amount: split.commissionAmount,
