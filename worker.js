@@ -84,6 +84,7 @@ async function handleCreateBooking(request, env) {
       },
       body: JSON.stringify({
         customer_name: customerName,
+        customer_phone: phone,
         total_amount: split.total,
         commission_rate: split.commissionRate,
         commission_amount: split.commissionAmount,
@@ -246,7 +247,9 @@ async function handleVerifyPaid(request, env) {
     const updatedRows = await patchRes.json();
     const updated = Array.isArray(updatedRows) ? updatedRows[0] : existing;
 
-    const targetPhone = String(body.customer_phone || existing.phone || "").replace(/\D/g, "");
+    const targetPhone = String(
+      body.customer_phone || existing.customer_phone || existing.phone || ""
+    ).replace(/\D/g, "");
     const waToken = env.WHATSAPP_ACCESS_TOKEN || env.WHATSAPP_TOKEN;
     let whatsappSent = false;
     let whatsappResponse = null;
