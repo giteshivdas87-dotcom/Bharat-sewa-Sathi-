@@ -83,7 +83,6 @@ async function handleCreateBooking(request, env) {
         Prefer: "return=representation",
       },
       body: JSON.stringify({
-        service_category: category,
         customer_name: customerName,
         total_amount: split.total,
         commission_rate: split.commissionRate,
