@@ -63,8 +63,8 @@ async function handleCreateBooking(request, env) {
     const commissionAmount = Math.round(estimatedAmount * commissionRate * 100) / 100;
     const providerPayout = Math.round((estimatedAmount - commissionAmount) * 100) / 100;
 
-    // 1. Supabase REST API मध्ये बुकिंग सेव्ह करा
-    const dbRes = await fetch(`${supabaseUrl}/rest/v1/bookings`, {
+    // 1. Supabase REST API मध्ये public.orders वर बुकिंग सेव्ह करा
+    const dbRes = await fetch(`${supabaseUrl}/rest/v1/orders`, {
       method: "POST",
       headers: {
         apikey: serviceKey,
