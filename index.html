@@ -240,7 +240,7 @@
   </footer>
 
   <script>
-    const WORKER_API_URL = "https://bharat-sewa-sathi.giteshivdas87.workers.dev/api/bookings";
+    const WORKER_API_URL = "https://bharat-sewa-sathi-api.giteshivdas87.workers.dev/api/bookings";
 
     const form = document.getElementById("bssBookingForm");
     const amtInput = document.getElementById("estAmount");
@@ -277,19 +277,10 @@
         });
 
         const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "सबमिट करताना त्रुटी आली.");
+        if (!res.ok) {
+          throw new Error(data.details ? `${data.error} (${data.details})` : (data.error || "सबमिट करताना त्रुटी आली."));
+        }
 
         statusEl.className = "bss-ok";
         statusEl.textContent = `बुकिंग यशस्वी! ऑर्डर ID: #${data.booking_id} | कमिशन (२०%): ₹${data.commission_amount}`;
         form.reset();
-        updateCommission();
-      } catch (err) {
-        statusEl.className = "bss-err";
-        statusEl.textContent = `त्रुटी: ${err.message}`;
-      } finally {
-        submitBtn.disabled = false;
-      }
-    });
-  </script>
-</body>
-</html>
