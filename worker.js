@@ -72,6 +72,7 @@ async function handleCreateBooking(request, env) {
     }
 
     const split = calcSplit(estimatedAmount);
+    const combinedNotes = notes ? `ठिकाण: ${location} | ${notes}` : `ठिकाण: ${location}`;
 
     const dbRes = await fetch(`${supabaseUrl}/rest/v1/orders`, {
       method: "POST",
@@ -85,8 +86,7 @@ async function handleCreateBooking(request, env) {
         service_category: category,
         customer_name: customerName,
         phone,
-        location,
-        notes,
+        notes: combinedNotes,
         total_amount: split.total,
         commission_rate: split.commissionRate,
         commission_amount: split.commissionAmount,
