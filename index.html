@@ -12,6 +12,8 @@
       --muted: #475569;
       --primary: #1d4ed8;
       --primary-hover: #1e40af;
+      --secondary: #0f766e;
+      --secondary-hover: #115e59;
       --border: #cbd5e1;
       --accent-bg: #eff6ff;
       --accent-text: #1e3a8a;
@@ -129,19 +131,33 @@
       justify-content: space-between;
     }
 
-    button[type="submit"] {
-      width: 100%;
+    .actions {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 600px) {
+      .actions { grid-template-columns: 1fr; }
+    }
+
+    button {
       padding: 13px;
       border: none;
       border-radius: 10px;
-      background: var(--primary);
       color: #ffffff;
       font-size: 1rem;
       font-weight: 700;
       cursor: pointer;
     }
+    button[type="submit"] {
+      background: var(--primary);
+    }
     button[type="submit"]:hover { background: var(--primary-hover); }
-    button[type="submit"]:disabled {
+    button.dummy-btn {
+      background: var(--secondary);
+    }
+    button.dummy-btn:hover { background: var(--secondary-hover); }
+    button:disabled {
       background: #94a3b8;
       cursor: not-allowed;
     }
@@ -151,6 +167,7 @@
       font-size: 0.94rem;
       font-weight: 600;
       min-height: 22px;
+      white-space: pre-wrap;
     }
     .bss-ok { color: var(--ok); }
     .bss-err { color: var(--err); }
@@ -198,19 +215,19 @@
         <div class="grid-2">
           <label>
             ग्राहकाचे नाव
-            <input type="text" name="customer_name" required placeholder="पूर्ण नाव" />
+            <input type="text" name="customer_name" required value="Shivdas Tukaram Gite" placeholder="पूर्ण नाव" />
           </label>
 
           <label>
             मोबाईल नंबर (WhatsApp सह)
-            <input type="tel" name="phone" required pattern="[0-9]{10}" maxlength="10" placeholder="98XXXXXXXX" />
+            <input type="tel" name="phone" required pattern="[0-9]{10}" maxlength="10" value="9545161987" placeholder="98XXXXXXXX" />
           </label>
         </div>
 
         <div class="grid-2">
           <label>
             राज्य / शहर / पत्ता (All-India)
-            <input type="text" name="location" required placeholder="उदा. वाघोली, पुणे / महाराष्ट्र" />
+            <input type="text" name="location" required value="वाघोली पुणे" placeholder="उदा. वाघोली, पुणे / महाराष्ट्र" />
           </label>
 
           <label>
@@ -226,10 +243,13 @@
 
         <label>
           कामाचा तपशील
-          <textarea name="notes" rows="3" placeholder="उदा. ३-फेज वायरिंग, टाकी लिकेज, भिंत दुरुस्ती, कागदपत्र मदत"></textarea>
+          <textarea name="notes" rows="3" placeholder="उदा. ३-फेज वायरिंग, टाकी लिकेज, भिंत दुरुस्ती, कागदपत्र मदत">डमी टेस्ट बुकिंग — ३-फेज वायरिंग व टाकी तपासणी</textarea>
         </label>
 
-        <button type="submit" id="bssSubmitBtn">बुकिंग सबमिट करा</button>
+        <div class="actions">
+          <button type="submit" id="bssSubmitBtn">बुकिंग सबमिट करा</button>
+          <button type="button" class="dummy-btn" id="dummySubmitBtn">डमी टेस्ट पाठवा</button>
+        </div>
         <div id="bssStatus" role="status" aria-live="polite"></div>
       </form>
     </section>
@@ -248,6 +268,7 @@
     const payoutPreview = document.getElementById("payoutPreview");
     const statusEl = document.getElementById("bssStatus");
     const submitBtn = document.getElementById("bssSubmitBtn");
+    const dummyBtn = document.getElementById("dummySubmitBtn");
 
     const updateCommission = () => {
       const amount = Number(amtInput.value) || 0;
@@ -260,14 +281,11 @@
     amtInput.addEventListener("input", updateCommission);
     updateCommission();
 
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault();
+    async function sendBooking(payload) {
       submitBtn.disabled = true;
+      dummyBtn.disabled = true;
       statusEl.className = "";
       statusEl.textContent = "बुकिंग नोंदवले जात आहे...";
-
-      const payload = Object.fromEntries(new FormData(form).entries());
-      payload.estimated_amount = Number(payload.estimated_amount);
 
       try {
         const res = await fetch(WORKER_API_URL, {
@@ -278,9 +296,44 @@
 
         const data = await res.json();
         if (!res.ok) {
-          throw new Error(data.details ? `${data.error} (${data.details})` : (data.error || "सबमिट करताना त्रुटी आली."));
+          throw new Error(
+            data.details
+              ? `${data.error} (HTTP ${data.status || res.status}): ${data.details}`
+              : (data.error || "सबमिट करताना त्रुटी आली.")
+          );
         }
 
         statusEl.className = "bss-ok";
-        statusEl.textContent = `बुकिंग यशस्वी! ऑर्डर ID: #${data.booking_id} | कमिशन (२०%): ₹${data.commission_amount}`;
-        form.reset();
+        statusEl.textContent =
+          `बुकिंग यशस्वी! ऑर्डर ID: #${data.booking_id} | कमिशन (२०%): ₹${data.commission_amount} | पेआउट: ₹${data.provider_payout}`;
+        updateCommission();
+      } catch (err) {
+        statusEl.className = "bss-err";
+        statusEl.textContent = `त्रुटी: ${err.message}`;
+      } finally {
+        submitBtn.disabled = false;
+        dummyBtn.disabled = false;
+      }
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = Object.fromEntries(new FormData(form).entries());
+      payload.estimated_amount = Number(payload.estimated_amount);
+      await sendBooking(payload);
+    });
+
+    dummyBtn.addEventListener("click", async () => {
+      const dummyPayload = {
+        service_category: "construction",
+        customer_name: "Shivdas Tukaram Gite",
+        phone: "9545161987",
+        location: "वाघोली पुणे",
+        estimated_amount: 1000,
+        notes: "डमी बुकिंग टेस्ट — 87-dotcom.github.io",
+      };
+      await sendBooking(dummyPayload);
+    });
+  </script>
+</body>
+</html>
