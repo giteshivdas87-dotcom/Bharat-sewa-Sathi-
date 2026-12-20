@@ -116,6 +116,13 @@
       box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.15);
     }
 
+    #priceHint {
+      margin: -4px 0 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--accent-text);
+    }
+
     .bss-commission-preview {
       margin: 6px 0 14px;
       padding: 12px 14px;
@@ -185,16 +192,27 @@
       <h2>नवीन सेवा बुकिंग</h2>
 
       <form id="bssBookingForm">
-        <label>
-          सेवा प्रकार
-          <select name="service_category" id="serviceCategory" required>
-            <option value="electrical">इलेक्ट्रिकल (Electrical)</option>
-            <option value="water">पाणी पुरवठा / प्लंबिंग (Water)</option>
-            <option value="construction">बांधकाम (Construction)</option>
-            <option value="govt_scheme">सरकारी योजना (Govt Scheme)</option>
-            <option value="other">इतर सर्व सेवा</option>
-          </select>
-        </label>
+        <div class="grid-2">
+          <label>
+            सेवा प्रकार
+            <select name="service_category" id="serviceCategory" required>
+              <option value="electrical">इलेक्ट्रिकल (Electrical)</option>
+              <option value="water">पाणी पुरवठा / प्लंबिंग (Water)</option>
+              <option value="construction">बांधकाम (Construction)</option>
+              <option value="govt_scheme">सरकारी योजना (Govt Scheme)</option>
+              <option value="other">इतर सर्व सेवा</option>
+            </select>
+          </label>
+
+          <label>
+            विशिष्ट सेवा (Supabase)
+            <select name="service_id" id="serviceId">
+              <option value="">सेवा लोड होत आहेत...</option>
+            </select>
+          </label>
+        </div>
+
+        <p id="priceHint"></p>
 
         <div class="grid-2">
           <label>
@@ -210,15 +228,20 @@
 
         <div class="grid-2">
           <label>
-            राज्य / शहर / पत्ता (All-India)
-            <input type="text" name="location" required placeholder="उदा. लोहगाव, पुणे / महाराष्ट्र" />
+            पिनकोड (६ अंकी)
+            <input type="text" name="pincode" id="pincodeInput" required pattern="[0-9]{6}" maxlength="6" placeholder="उदा. 412207" />
           </label>
 
           <label>
             अंदाजित रक्कम (₹)
-            <input type="number" name="estimated_amount" id="estAmount" min="100" step="50" required placeholder="उदा. 500" />
+            <input type="number" name="estimated_amount" id="estAmount" min="0" step="50" required placeholder="उदा. 500" />
           </label>
         </div>
+
+        <label>
+          राज्य / शहर / पत्ता (All-India)
+          <input type="text" name="location" required placeholder="उदा. वाघोली / लोहगाव, पुणे, महाराष्ट्र" />
+        </label>
 
         <div class="bss-commission-preview">
           <span>प्लॅटफॉर्म कमिशन (२०%): <strong id="commissionPreview">₹0</strong></span>
@@ -242,21 +265,105 @@
 
   <script>
     const WORKER_API_URL = "https://bharat-sewa-sathi-api.giteshivdas87.workers.dev/api/bookings";
+    const SUPABASE_URL = "YOUR_SUPABASE_URL";
+    const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
 
     const form = document.getElementById("bssBookingForm");
+    const categoryEl = document.getElementById("serviceCategory");
+    const serviceEl = document.getElementById("serviceId");
+    const priceHintEl = document.getElementById("priceHint");
     const amtInput = document.getElementById("estAmount");
     const commPreview = document.getElementById("commissionPreview");
     const payoutPreview = document.getElementById("payoutPreview");
     const statusEl = document.getElementById("bssStatus");
     const submitBtn = document.getElementById("bssSubmitBtn");
 
+    let allServices = [];
+    let currentCommissionRate = 20;
+
     const updateCommission = () => {
       const amount = Number(amtInput.value) || 0;
-      const commission = Math.round(amount * 0.2 * 100) / 100;
+      const rate = currentCommissionRate / 100;
+      const commission = Math.round(amount * rate * 100) / 100;
       const payout = Math.round((amount - commission) * 100) / 100;
       commPreview.textContent = `₹${commission}`;
       payoutPreview.textContent = `₹${payout}`;
     };
+
+    function populateServicesForCategory() {
+      const cat = categoryEl.value;
+      serviceEl.innerHTML = '<option value="">पर्यायी — सेवा निवडा</option>';
+      priceHintEl.textContent = "";
+
+      const matches = allServices.filter((s) => {
+        const n = (s.name || "").toLowerCase();
+        if (cat === "construction") return n.includes("construction") || n.includes("masonry") || n.includes("painting");
+        if (cat === "electrical") return n.includes("electrical");
+        if (cat === "water") return n.includes("water") || n.includes("plumbing") || n.includes("pump");
+        if (cat === "govt_scheme") return n.includes("government");
+        return n.includes("other") || (!n.includes("construction") && !n.includes("masonry") && !n.includes("painting") && !n.includes("electrical") && !n.includes("water") && !n.includes("plumbing") && !n.includes("pump") && !n.includes("government"));
+      });
+
+      matches.forEach((s) => {
+        const opt = document.createElement("option");
+        opt.value = s.id;
+        opt.textContent = s.name;
+        opt.dataset.price = s.price;
+        opt.dataset.commission = s.commission_percent ?? 20;
+        serviceEl.appendChild(opt);
+      });
+    }
+
+    async function loadServices() {
+      if (!SUPABASE_URL.startsWith("http") || SUPABASE_ANON_KEY === "YOUR_SUPABASE_ANON_KEY") {
+        serviceEl.innerHTML = '<option value="">Supabase की नंतर जोडा</option>';
+        return;
+      }
+
+      try {
+        const res = await fetch(
+          `${SUPABASE_URL}/rest/v1/services?active=eq.true&select=id,name,price,commission_percent`,
+          {
+            headers: {
+              apikey: SUPABASE_ANON_KEY,
+              Authorization: `Bearer ${SUPABASE_ANON_KEY}`
+            }
+          }
+        );
+        if (!res.ok) throw new Error("सेवा लोड झाल्या नाहीत");
+        allServices = await res.json();
+        populateServicesForCategory();
+      } catch {
+        serviceEl.innerHTML = '<option value="">सेवा लोड करता आल्या नाहीत</option>';
+      }
+    }
+
+    categoryEl.addEventListener("change", () => {
+      populateServicesForCategory();
+      currentCommissionRate = 20;
+      updateCommission();
+    });
+
+    serviceEl.addEventListener("change", () => {
+      const opt = serviceEl.selectedOptions[0];
+      if (!opt || !opt.value) {
+        priceHintEl.textContent = "";
+        currentCommissionRate = 20;
+        updateCommission();
+        return;
+      }
+
+      const price = Number(opt.dataset.price || 0);
+      currentCommissionRate = Number(opt.dataset.commission || 20);
+
+      if (price <= 1) {
+        priceHintEl.textContent = `दर: साईट व्हिजिटनंतर निश्चित होईल (कमिशन ${currentCommissionRate}%)`;
+      } else {
+        priceHintEl.textContent = `अंदाजे दर: ₹${price} (कमिशन ${currentCommissionRate}%)`;
+        if (!amtInput.value) amtInput.value = price;
+      }
+      updateCommission();
+    });
 
     amtInput.addEventListener("input", updateCommission);
     updateCommission();
@@ -284,8 +391,10 @@
 
         statusEl.className = "bss-ok";
         statusEl.textContent =
-          `बुकिंग यशस्वी! ऑर्डर ID: #${data.booking_id} | कमिशन (२०%): ₹${data.commission_amount} | पेआउट: ₹${data.provider_payout}`;
+          `बुकिंग यशस्वी! ऑर्डर ID: #${data.booking_id} | कमिशन (${currentCommissionRate}%): ₹${data.commission_amount} | पेआउट: ₹${data.provider_payout}`;
         form.reset();
+        populateServicesForCategory();
+        currentCommissionRate = 20;
         updateCommission();
       } catch (err) {
         statusEl.className = "bss-err";
@@ -299,8 +408,11 @@
       e.preventDefault();
       const payload = Object.fromEntries(new FormData(form).entries());
       payload.estimated_amount = Number(payload.estimated_amount);
+      if (!payload.service_id) delete payload.service_id;
       await sendBooking(payload);
     });
+
+    loadServices();
   </script>
 </body>
 </html>
