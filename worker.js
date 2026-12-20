@@ -3,8 +3,12 @@ const ALLOWED_CATEGORIES = new Set([
   "electrical",
   "water",
   "govt_scheme",
+  "government",
   "other",
 ]);
+
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export default {
   async fetch(request, env) {
@@ -46,8 +50,13 @@ async function handleCreateBooking(request, env) {
     }
 
     const category = String(body.service_category || "").trim();
+    const rawServiceId = String(body.service_id || "").trim();
+    const serviceId = UUID_REGEX.test(rawServiceId) ? rawServiceId : null;
+
     const customerName = String(body.customer_name || "").trim();
     const phone = String(body.phone || "").replace(/\D/g, "");
+    const rawPincode = String(body.pincode || "").replace(/\D/g, "");
+    const pincode = /^\d{6}$/.test(rawPincode) ? rawPincode : null;
     const location = String(body.location || "").trim();
     const notes = String(body.notes || "").trim();
     const estimatedAmount = Number(body.estimated_amount);
@@ -60,7 +69,7 @@ async function handleCreateBooking(request, env) {
       phone.length !== 10 ||
       !location ||
       !Number.isFinite(estimatedAmount) ||
-      estimatedAmount <= 0
+      estimatedAmount < 0
     ) {
       return json({ error: "कृपया सर्व आवश्यक माहिती योग्य भरा." }, 400);
     }
@@ -72,9 +81,37 @@ async function handleCreateBooking(request, env) {
     }
 
     const split = calcSplit(estimatedAmount);
-    const combinedNotes = notes ? `ठिकाण: ${location} | ${notes}` : `ठिकाण: ${location}`;
+    const combinedNotes = [
+      `ठिकाण: ${location}`,
+      pincode ? `पिनकोड: ${pincode}` : null,
+      notes || null,
+    ]
+      .filter(Boolean)
+      .join(" | ");
 
-    const dbRes = await fetch(`${supabaseUrl}/rest/v1/orders`, {
+    // तुमच्या सध्याच्या bookings टेबलनुसार insert (हवे असल्यास env.BOOKINGS_TABLE = "orders" ठेवता येईल)
+    const bookingsTable = env.BOOKINGS_TABLE || "bookings";
+    const insertPayload = {
+      customer_name: customerName,
+      customer_phone: phone,
+      phone,
+      location,
+      site_address: location,
+      pincode,
+      service_category: category,
+      service_type: category,
+      service_id: serviceId,
+      notes: combinedNotes,
+      estimated_amount: split.total,
+      total_amount: split.total,
+      commission_rate: split.commissionRate,
+      commission_amount: split.commissionAmount,
+      provider_payout: split.providerPayout,
+      status: "pending",
+      payment_status: "pending",
+    };
+
+    const dbRes = await fetch(`${supabaseUrl}/rest/v1/${bookingsTable}`, {
       method: "POST",
       headers: {
         apikey: serviceKey,
@@ -82,16 +119,7 @@ async function handleCreateBooking(request, env) {
         "Content-Type": "application/json",
         Prefer: "return=representation",
       },
-      body: JSON.stringify({
-        customer_name: customerName,
-        customer_phone: phone,
-        total_amount: split.total,
-        commission_rate: split.commissionRate,
-        commission_amount: split.commissionAmount,
-        provider_payout: split.providerPayout,
-        status: "pending",
-        payment_status: "pending",
-      }),
+      body: JSON.stringify(insertPayload),
     });
 
     if (!dbRes.ok) {
@@ -120,8 +148,10 @@ async function handleCreateBooking(request, env) {
           text: [
             `ऑर्डर ID: #${created.id}`,
             `सेवा: ${category}`,
+            `Service ID: ${serviceId || "-"}`,
             `नाव: ${customerName}`,
             `फोन: ${phone}`,
+            `पिनकोड: ${pincode || "-"}`,
             `ठिकाण: ${location}`,
             `रक्कम: ₹${split.total}`,
             `कमिशन (20%): ₹${split.commissionAmount}`,
@@ -149,7 +179,7 @@ async function handleCreateBooking(request, env) {
             to: env.ADMIN_WHATSAPP,
             type: "text",
             text: {
-              body: `Bharat Sewa Sathi #${created.id}\nसेवा: ${category}\nनाव: ${customerName} (${phone})\n${combinedNotes}\nरक्कम: ₹${split.total} | कमिशन: ₹${split.commissionAmount}`,
+              body: `Bharat Sewa Sathi #${created.id}\nसेवा: ${category}\nपिनकोड: ${pincode || "-"}\nनाव: ${customerName} (${phone})\n${combinedNotes}\nरक्कम: ₹${split.total} | कमिशन: ₹${split.commissionAmount}`,
             },
           }),
         }
@@ -161,6 +191,8 @@ async function handleCreateBooking(request, env) {
       {
         ok: true,
         booking_id: created.id,
+        pincode,
+        service_id: serviceId,
         commission_amount: split.commissionAmount,
         provider_payout: split.providerPayout,
         email_sent: emailSent,
@@ -192,6 +224,8 @@ async function handleVerifyPaid(request, env) {
       return json({ ok: false, error: "Supabase secrets कॉन्फिगर केलेले नाहीत." }, 500);
     }
 
+    const bookingsTable = env.BOOKINGS_TABLE || "bookings";
+
     let filterQuery = "";
     if (body.id) {
       filterQuery = `id=eq.${encodeURIComponent(String(body.id).trim())}`;
@@ -201,7 +235,7 @@ async function handleVerifyPaid(request, env) {
       return json({ ok: false, error: "id किंवा booking_code आवश्यक आहे." }, 400);
     }
 
-    const lookupRes = await fetch(`${supabaseUrl}/rest/v1/orders?${filterQuery}&limit=1`, {
+    const lookupRes = await fetch(`${supabaseUrl}/rest/v1/${bookingsTable}?${filterQuery}&limit=1`, {
       headers: {
         apikey: serviceKey,
         Authorization: `Bearer ${serviceKey}`,
@@ -217,27 +251,30 @@ async function handleVerifyPaid(request, env) {
     const baseAmount =
       Number(body.total_amount) > 0
         ? Number(body.total_amount)
-        : Number(existing.total_amount || existing.amount || 0);
+        : Number(existing.total_amount || existing.amount || existing.estimated_amount || 0);
     const split = calcSplit(baseAmount);
 
-    const patchRes = await fetch(`${supabaseUrl}/rest/v1/orders?id=eq.${encodeURIComponent(existing.id)}`, {
-      method: "PATCH",
-      headers: {
-        apikey: serviceKey,
-        Authorization: `Bearer ${serviceKey}`,
-        "Content-Type": "application/json",
-        Prefer: "return=representation",
-      },
-      body: JSON.stringify({
-        status: "paid",
-        payment_status: "paid",
-        utr_or_ref: body.utr_or_ref || existing.utr_or_ref || null,
-        total_amount: split.total,
-        commission_rate: split.commissionRate,
-        commission_amount: split.commissionAmount,
-        provider_payout: split.providerPayout,
-      }),
-    });
+    const patchRes = await fetch(
+      `${supabaseUrl}/rest/v1/${bookingsTable}?id=eq.${encodeURIComponent(existing.id)}`,
+      {
+        method: "PATCH",
+        headers: {
+          apikey: serviceKey,
+          Authorization: `Bearer ${serviceKey}`,
+          "Content-Type": "application/json",
+          Prefer: "return=representation",
+        },
+        body: JSON.stringify({
+          status: "paid",
+          payment_status: "paid",
+          utr_or_ref: body.utr_or_ref || existing.utr_or_ref || null,
+          total_amount: split.total,
+          commission_rate: split.commissionRate,
+          commission_amount: split.commissionAmount,
+          provider_payout: split.providerPayout,
+        }),
+      }
+    );
 
     if (!patchRes.ok) {
       const details = await patchRes.text();
@@ -281,7 +318,7 @@ async function handleVerifyPaid(request, env) {
       whatsappSkipReason = "WhatsApp token / phone_number_id / customer phone उपलब्ध नाही.";
     }
 
-    await fetch(`${supabaseUrl}/rest/v1/orders?id=eq.${encodeURIComponent(existing.id)}`, {
+    await fetch(`${supabaseUrl}/rest/v1/${bookingsTable}?id=eq.${encodeURIComponent(existing.id)}`, {
       method: "PATCH",
       headers: {
         apikey: serviceKey,
