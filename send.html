@@ -1,170 +1,507 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="mr">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>संदेश पाठवा | भारत सेवा साथी</title>
-<style>
-:root{--bg:#e8ecee;--card:#fff;--ink:#1c2428;--mut:#5d6b73;--line:#cdd5da;--pri:#0f4c5c;--wa:#1f9d55;--sms:#2563a8;--call:#c2570c}
-@media(prefers-color-scheme:dark){:root{--bg:#161b1e;--card:#20272b;--ink:#eaeef0;--mut:#9aa8b0;--line:#34414a}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans Devanagari",system-ui,sans-serif;padding:12px;max-width:560px;margin:auto}
-h1{font-size:20px;margin:6px 0 12px}
-h2{font-size:16px;margin:0 0 8px}
-section{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:12px}
-label{display:block;font-size:14px;color:var(--mut);margin:8px 0 3px}
-input,select,textarea{width:100%;font:inherit;color:inherit;background:transparent;border:1px solid var(--line);border-radius:6px;padding:9px}
-textarea{min-height:110px}
-button{font:inherit;border:0;border-radius:6px;padding:9px 12px;color:#fff;background:var(--pri);cursor:pointer}
-button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #e0a100;outline-offset:2px}
-.row{display:flex;gap:8px}.row>*{flex:1}
-.p{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding:10px 0}
-.p:first-child{border-top:0}
-.n{font-weight:600}.m{font-size:13px;color:var(--mut)}
-.b{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
-.b a,.b button{padding:8px 11px;border-radius:6px;color:#fff;text-decoration:none;font-size:15px}
-.wa{background:var(--wa)}.sm{background:var(--sms)}.cl{background:var(--call)}
-.x{background:transparent!important;color:var(--mut)!important;border:1px solid var(--line)!important}
-.tabs{display:flex;gap:6px;margin-bottom:8px}.tabs button{background:transparent;color:var(--ink);border:1px solid var(--line);flex:1;padding:7px}
-.tabs button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
-.note{font-size:13px;color:var(--mut)}
-</style>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Bharat Sewa Sathi — Admin Send & Dispatch</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card2: #0b1220;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #16a34a;
+      --accent2: #2563eb;
+      --danger: #dc2626;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+    }
+    .wrap { max-width: 960px; margin: 0 auto; }
+    h1 { font-size: 20px; margin: 0 0 4px; }
+    .sub { color: var(--muted); font-size: 13px; margin-bottom: 16px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .card h2 { font-size: 16px; margin: 0 0 10px; }
+    .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card2);
+      color: var(--text);
+      font-size: 14px;
+    }
+    textarea { min-height: 92px; resize: vertical; }
+    button {
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 0;
+      font-weight: 600;
+      cursor: pointer;
+      color: #fff;
+      background: var(--accent2);
+    }
+    button.green { background: var(--accent); }
+    button.red { background: var(--danger); padding: 6px 10px; font-size: 12px; }
+    button.ghost { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: center; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .tab.active { background: var(--accent); }
+    .status {
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 8px;
+      background: var(--card2);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 8px 6px; text-align: left; }
+    th { color: var(--muted); font-weight: 600; }
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+    }
+    .muted { color: var(--muted); font-size: 12px; }
+    .hidden { display: none; }
+  </style>
 </head>
 <body>
-<h1>संदेश पाठवा</h1>
+  <div class="wrap">
+    <h1>Bharat Sewa Sathi — Dispatch Console</h1>
+    <div class="sub">संपूर्ण पत्ता/ग्राहक नंबर न पाठवता कारागिरांना अलर्ट, पेमेंट पडताळणी आणि ब्रॉडकास्ट</div>
 
-<section>
-<label for="key">Admin Key (ADMIN_API_KEY)</label>
-<div class="row"><input id="key" type="password" autocomplete="off" placeholder="एकदा टाका"><button id="login" type="button" style="flex:0 0 auto">उघडा</button></div>
-<p class="note" id="st"></p>
-</section>
+    <div class="card">
+      <h2>कनेक्शन सेटिंग्ज</h2>
+      <div class="row">
+        <div>
+          <label>Worker Base URL</label>
+          <input id="apiBase" placeholder="https://bharat-sewa-sathi.xxx.workers.dev" />
+        </div>
+        <div>
+          <label>ADMIN_API_KEY (Bearer)</label>
+          <input id="adminKey" type="password" placeholder="Admin API Key" />
+        </div>
+      </div>
+      <div class="actions">
+        <button class="ghost" onclick="saveConfig()">सेव्ह करा</button>
+        <button class="ghost" onclick="checkHealth()">Health तपासा</button>
+        <span id="connBadge" class="muted"></span>
+      </div>
+    </div>
 
-<section>
-<h2>१. संदेश लिहा</h2>
-<label for="type">संदेशाचा प्रकार</label>
-<select id="type">
-<option value="order">ऑर्डरची माहिती</option>
-<option value="work">कामाची सूचना</option>
-<option value="ad">जाहिरात</option>
-</select>
-<label for="msg">संदेश ({नाव} लिहिल्यास त्या जागी व्यक्तीचे नाव येईल)</label>
-<textarea id="msg"></textarea>
-<label for="media">Audio / Video लिंक (ऐच्छिक)</label>
-<input id="media" type="url" placeholder="https://...">
-<p class="note">Audio/video Supabase Storage मध्ये चढवून त्याची public लिंक येथे टाका. ती संदेशाच्या शेवटी जोडली जाईल.</p>
-<p><button id="all" type="button" style="background:var(--wa)">सर्व Smartphone वाल्यांना WhatsApp पाठवा (आपोआप)</button></p>
-<p class="note" id="bs"></p>
-<button id="share" type="button">जाहिरात WhatsApp गटात शेअर करा</button>
-</section>
+    <div class="tabs">
+      <button id="tabOrders" class="tab active" onclick="switchTab('orders')">ऑर्डर व पडताळणी</button>
+      <button id="tabBroadcast" class="tab" onclick="switchTab('broadcast')">ब्रॉडकास्ट</button>
+      <button id="tabContacts" class="tab" onclick="switchTab('contacts')">संपर्क यादी</button>
+    </div>
 
-<section>
-<h2>२. व्यक्ती जोडा</h2>
-<div class="row">
-<div><label for="nm">नाव</label><input id="nm" placeholder="उदा. रमेश गवंडी"></div>
-<div><label for="ph">मोबाईल नंबर</label><input id="ph" inputmode="numeric" maxlength="10" placeholder="10 अंकी"></div>
-</div>
-<div class="row">
-<div><label for="pt">फोन प्रकार</label><select id="pt"><option value="smart">Smartphone</option><option value="basic">साधा मोबाईल</option></select></div>
-<div><label for="ct">वर्ग</label><select id="ct"><option>गवंडी</option><option>कंत्राटदार</option><option>इतर</option></select></div>
-</div>
-<p><button id="add" type="button">यादीत जोडा</button></p>
-</section>
+    <!-- 1. ऑर्डर व पेमेंट पडताळणी -->
+    <section id="secOrders" class="card">
+      <h2>ऑर्डर यादी व पेमेंट पडताळणी</h2>
+      <div class="actions">
+        <button onclick="loadOrders()">ऑर्डर रिफ्रेश करा</button>
+      </div>
 
-<section>
-<h2>३. यादी आणि पाठवा</h2>
-<div class="tabs" id="tabs">
-<button type="button" data-f="all" class="on">सर्व</button>
-<button type="button" data-f="smart">Smartphone</button>
-<button type="button" data-f="basic">साधा</button>
-</div>
-<div id="list"></div>
-</section>
+      <div class="row" style="margin-top:12px;">
+        <div>
+          <label>ऑर्डर ID किंवा booking_code</label>
+          <input id="verifyOrderId" placeholder="UUID किंवा code" />
+        </div>
+        <div>
+          <label>रक्कम (ऐच्छिक; 0 = ठरल्याप्रमाणे)</label>
+          <input id="verifyAmount" type="number" min="0" step="0.01" placeholder="उदा. 1000 किंवा 0" />
+        </div>
+        <div>
+          <label>UTR / Reference</label>
+          <input id="verifyUtr" placeholder="UTR नंबर" />
+        </div>
+      </div>
+      <div class="actions">
+        <button class="green" onclick="verifyPaid()">पेमेंट पडताळा व कारागिरांना पाठवा</button>
+      </div>
 
-<script>
-var T={
-order:"नमस्कार {नाव}, भारत सेवा साथी कडून तुमच्यासाठी नवीन ऑर्डर आली आहे. कृपया तपशील पहा आणि कळवा.",
-work:"नमस्कार {नाव}, उद्याच्या कामाची सूचना: वेळेवर साइटवर पोहोचा आणि साहित्य तपासा. काही अडचण असल्यास कळवा.",
-ad:"नमस्कार {नाव}, भारत सेवा साथी वर प्लंबर, इलेक्ट्रिशियन आणि बांधकामाची कामे मिळतात. तुमचे काम वाढवण्यासाठी आमच्याशी जोडा."
-};
-var $=function(i){return document.getElementById(i)};
-var API="https://bharat-sewa-sathi.giteshivdas87.workers.dev",filter="all",people=[];
-function key(){return $("key").value.trim()}
-function api(path,opt){
- opt=opt||{};opt.headers={"Authorization":"Bearer "+key(),"Content-Type":"application/json"};
- return fetch(API+path,opt).then(function(r){return r.json().then(function(j){j._s=r.status;return j})});
-}
-function load(){
- $("st").textContent="यादी आणत आहे...";
- api("/api/admin/contacts").then(function(j){
-  if(!j.ok){$("st").textContent=(j._s==401?"Key चुकीची आहे.":"त्रुटी: "+(j.error||j._s));return}
-  try{localStorage.setItem("bss_key",key())}catch(e){}
-  people=(j.contacts||[]).map(function(c){return{id:c.id,name:c.name,phone:c.phone,type:c.phone_type,cat:c.category}});
-  $("st").textContent="जोडले: "+people.length+" व्यक्ती";render();
- }).catch(function(){$("st").textContent="Worker शी संपर्क झाला नाही."});
-}
-function setTpl(){$("msg").value=T[$("type").value]}
-function txt(p){
- var t=$("msg").value.split("{नाव}").join(p.name),l=$("media").value.trim();
- return l?t+"\n"+l:t;
-}
-function esc(s){var d=document.createElement("div");d.textContent=s;return d.innerHTML}
-function render(){
- var h="",c=0;
- people.forEach(function(p,i){
-  if(filter!="all"&&p.type!=filter)return;
-  c++;
-  var q=encodeURIComponent(txt(p)),n="91"+p.phone;
-  h+='<div class="p"><div style="flex:1"><div class="n">'+esc(p.name)+'</div><div class="m">'+esc(p.cat)+' · '+(p.type=="smart"?"Smartphone":"साधा मोबाईल")+' · '+p.phone+'</div>'
-  +'<div class="b">'
-  +(p.type=="smart"?'<a class="wa" target="_blank" rel="noopener" href="https://wa.me/'+n+'?text='+q+'">WhatsApp</a>':'')
-  +'<a class="sm" href="sms:+'+n+'?body='+q+'">SMS</a>'
-  +'<a class="cl" href="tel:+'+n+'">कॉल</a>'
-  +'<button class="x" type="button" data-d="'+p.id+'">काढा</button>'
-  +'</div></div></div>';
- });
- $("list").innerHTML=c?h:'<p class="note">यादी रिकामी आहे. वर व्यक्ती जोडा.</p>';
-}
-$("type").onchange=function(){setTpl();render()};
-$("msg").oninput=render;$("media").oninput=render;
-$("add").onclick=function(){
- var nm=$("nm").value.trim(),ph=$("ph").value.replace(/\D/g,"");
- if(!nm||ph.length!=10){alert("नाव आणि 10 अंकी नंबर टाका");return}
- api("/api/admin/contacts",{method:"POST",body:JSON.stringify({name:nm,phone:ph,phone_type:$("pt").value,category:$("ct").value})}).then(function(j){
-  if(!j.ok){alert(j.error||"जतन झाले नाही");return}
-  $("nm").value="";$("ph").value="";load();
- });
-};
-$("list").onclick=function(e){
- var d=e.target.getAttribute("data-d");
- if(d&&confirm("ही व्यक्ती यादीतून काढायची?")){api("/api/admin/contacts?id="+encodeURIComponent(d),{method:"DELETE"}).then(load)}
-};
-$("login").onclick=load;
-function bulk(off,sent,failed,err){
- api("/api/admin/broadcast",{method:"POST",body:JSON.stringify({type:$("type").value,message:$("msg").value,media_url:$("media").value.trim(),offset:off})}).then(function(j){
-  if(!j.ok){$("bs").textContent="थांबले: "+(j.error||j._s);return}
-  sent+=j.sent;failed+=j.failed;err=err||j.first_error;
-  if(j.next_offset!==null){$("bs").textContent="पाठवले: "+sent+"... चालू आहे";bulk(j.next_offset,sent,failed,err)}
-  else{$("bs").textContent="पूर्ण. पाठवले: "+sent+", अयशस्वी: "+failed+(err?". कारण: "+err:"")+(j.used_template?"":" (template नाही, साधा संदेश)")}
- }).catch(function(){$("bs").textContent="Worker शी संपर्क झाला नाही."});
-}
-$("all").onclick=function(){
- var n=people.filter(function(p){return p.type=="smart"}).length;
- if(!n){alert("यादीत Smartphone वाली व्यक्ती नाही");return}
- if(!$("msg").value.trim()){alert("संदेश लिहा");return}
- if(confirm(n+" जणांना WhatsApp संदेश आपोआप जाईल. पाठवायचा?")){$("bs").textContent="सुरू...";bulk(0,0,0,null)}
-};
-$("tabs").onclick=function(e){
- var f=e.target.getAttribute("data-f");if(!f)return;
- filter=f;[].forEach.call($("tabs").children,function(b){b.className=b.getAttribute("data-f")==f?"on":""});render();
-};
-$("share").onclick=function(){
- var t=$("msg").value.split("{नाव}").join("").replace("नमस्कार ,","नमस्कार,"),l=$("media").value.trim();
- if(l)t+="\n"+l;
- if(navigator.share){navigator.share({text:t}).catch(function(){})}
- else{window.open("https://wa.me/?text="+encodeURIComponent(t),"_blank")}
-};
-setTpl();render();
-try{var k=localStorage.getItem("bss_key");if(k){$("key").value=k;load()}}catch(e){}
-</script>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>सेवा</th>
+              <th>परिसर</th>
+              <th>पेआउट</th>
+              <th>क्रिया</th>
+            </tr>
+          </thead>
+          <tbody id="ordersBody">
+            <tr><td colspan="5" class="muted">ऑर्डर लोड करण्यासाठी वरील बटण दाबा.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div id="ordersStatus" class="status hidden"></div>
+    </section>
+
+    <!-- 2. ब्रॉडकास्ट -->
+    <section id="secBroadcast" class="card hidden">
+      <h2>स्मार्टफोन संपर्क यादीला ब्रॉडकास्ट</h2>
+      <div class="row">
+        <div>
+          <label>संदेशाचा प्रकार</label>
+          <select id="bcType">
+            <option value="work">काम / सूचना (work)</option>
+            <option value="order">ऑर्डर (order)</option>
+            <option value="ad">जाहिरात (ad)</option>
+          </select>
+        </div>
+        <div>
+          <label>Audio / Video / Image लिंक (ऐच्छिक, https://)</label>
+          <input id="bcMedia" placeholder="https://..." />
+        </div>
+      </div>
+      <div style="margin-top:10px;">
+        <label>मजकूर ({नाव} वापरल्यास वैयक्तिक नाव येईल)</label>
+        <textarea id="bcMessage" placeholder="नमस्कार {नाव}, भारत सेवा साथीमध्ये नवीन कामे उपलब्ध आहेत."></textarea>
+      </div>
+      <div class="actions">
+        <button class="green" onclick="sendBroadcast(0)">पाठवा (Batch 1)</button>
+        <button id="btnNextBatch" class="ghost hidden" onclick="sendNextBatch()">पुढचा बॅच पाठवा</button>
+        <span id="bcOffsetLabel" class="muted"></span>
+      </div>
+      <div id="bcStatus" class="status hidden"></div>
+    </section>
+
+    <!-- 3. संपर्क यादी -->
+    <section id="secContacts" class="card hidden">
+      <h2>संपर्क यादी (msg_contacts)</h2>
+      <div class="row">
+        <div>
+          <label>नाव</label>
+          <input id="cName" placeholder="कारागीर/ग्राहकाचे नाव" />
+        </div>
+        <div>
+          <label>मोबाईल (10 अंक)</label>
+          <input id="cPhone" maxlength="10" placeholder="98xxxxxxxx" />
+        </div>
+        <div>
+          <label>फोन प्रकार</label>
+          <select id="cType">
+            <option value="smart">smart (WhatsApp)</option>
+            <option value="basic">basic</option>
+          </select>
+        </div>
+        <div>
+          <label>श्रेणी</label>
+          <select id="cCategory">
+            <option value="बांधकाम">बांधकाम</option>
+            <option value="इलेक्ट्रिकल">इलेक्ट्रिकल</option>
+            <option value="पाणी/प्लंबिंग">पाणी/प्लंबिंग</option>
+            <option value="इतर">इतर</option>
+          </select>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="green" onclick="addContact()">संपर्क जोडा</button>
+        <button class="ghost" onclick="loadContacts()">यादी रिफ्रेश करा</button>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>नाव</th>
+              <th>नंबर</th>
+              <th>प्रकार</th>
+              <th>श्रेणी</th>
+              <th>काढून टाका</th>
+            </tr>
+          </thead>
+          <tbody id="contactsBody">
+            <tr><td colspan="5" class="muted">यादी लोड करत आहे...</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div id="contactsStatus" class="status hidden"></div>
+    </section>
+  </div>
+
+  <script>
+    const LS_BASE = "bss_worker_base";
+    const LS_KEY = "bss_admin_key";
+    let nextBroadcastOffset = null;
+
+    function init() {
+      document.getElementById("apiBase").value = localStorage.getItem(LS_BASE) || "";
+      document.getElementById("adminKey").value = localStorage.getItem(LS_KEY) || "";
+    }
+
+    function saveConfig() {
+      const base = document.getElementById("apiBase").value.trim().replace(/\/+$/, "");
+      const key = document.getElementById("adminKey").value.trim();
+      localStorage.setItem(LS_BASE, base);
+      localStorage.setItem(LS_KEY, key);
+      document.getElementById("connBadge").textContent = "सेव्ह झाले.";
+    }
+
+    function getBase() {
+      const b = document.getElementById("apiBase").value.trim().replace(/\/+$/, "");
+      if (!b) throw new Error("कृपया Worker Base URL भरा.");
+      return b;
+    }
+
+    function getHeaders(jsonBody = true) {
+      const key = document.getElementById("adminKey").value.trim();
+      const h = { Authorization: `Bearer ${key}` };
+      if (jsonBody) h["Content-Type"] = "application/json";
+      return h;
+    }
+
+    function showStatus(elId, data) {
+      const el = document.getElementById(elId);
+      el.classList.remove("hidden");
+      el.textContent = typeof data === "string" ? data : JSON.stringify(data, null, 2);
+    }
+
+    function switchTab(tab) {
+      const map = {
+        orders: ["tabOrders", "secOrders"],
+        broadcast: ["tabBroadcast", "secBroadcast"],
+        contacts: ["tabContacts", "secContacts"],
+      };
+      for (const [k, [tId, sId]] of Object.entries(map)) {
+        document.getElementById(tId).classList.toggle("active", k === tab);
+        document.getElementById(sId).classList.toggle("hidden", k !== tab);
+      }
+      if (tab === "orders") loadOrders();
+      if (tab === "contacts") loadContacts();
+    }
+
+    function shortArea(loc) {
+      const s = String(loc || "").trim();
+      if (!s) return "-";
+      return s.split(",")[0].trim() || s;
+    }
+
+    async function checkHealth() {
+      try {
+        const base = getBase();
+        const r = await fetch(`${base}/api/health`);
+        const d = await r.json();
+        document.getElementById("connBadge").textContent = d.ok ? "OK: Connected" : "Error";
+      } catch (e) {
+        document.getElementById("connBadge").textContent = e.message;
+      }
+    }
+
+    async function loadOrders() {
+      try {
+        const base = getBase();
+        const r = await fetch(`${base}/api/admin/orders`, { headers: getHeaders(false) });
+        const d = await r.json();
+        if (!r.ok || !d.ok) return showStatus("ordersStatus", d);
+
+        const body = document.getElementById("ordersBody");
+        const orders = d.orders || [];
+        if (!orders.length) {
+          body.innerHTML = `<tr><td colspan="5" class="muted">कोणतीही ऑर्डर नाही.</td></tr>`;
+          return;
+        }
+        body.innerHTML = orders.map((o) => {
+          const payout = Number(o.provider_payout) > 0 ? `₹${o.provider_payout}` : "ठरल्याप्रमाणे";
+          const idShort = String(o.id).slice(0, 8);
+          return `
+            <tr>
+              <td><code>${esc(idShort)}</code></td>
+              <td><span class="pill">${esc(o.service_category || "-")}</span></td>
+              <td>${esc(shortArea(o.location))}</td>
+              <td>${esc(payout)}</td>
+              <td>
+                <button class="ghost" style="padding:5px 8px;font-size:12px;" onclick="prefillVerify('${esc(o.id)}')">निवडा</button>
+                <button style="padding:5px 8px;font-size:12px;" onclick="notifyOrder('${esc(o.id)}')">अलर्ट</button>
+              </td>
+            </tr>
+          `;
+        }).join("");
+      } catch (e) {
+        showStatus("ordersStatus", e.message);
+      }
+    }
+
+    function prefillVerify(id) {
+      document.getElementById("verifyOrderId").value = id;
+      document.getElementById("verifyOrderId").scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    async function verifyPaid() {
+      try {
+        const base = getBase();
+        const id = document.getElementById("verifyOrderId").value.trim();
+        const amountRaw = document.getElementById("verifyAmount").value.trim();
+        const utr = document.getElementById("verifyUtr").value.trim();
+        if (!id) return showStatus("ordersStatus", "ऑर्डर ID आवश्यक आहे.");
+
+        const payload = { id };
+        if (amountRaw !== "") payload.total_amount = Number(amountRaw);
+        if (utr) payload.utr_or_ref = utr;
+
+        const r = await fetch(`${base}/api/admin/orders/verify-paid`, {
+          method: "POST",
+          headers: getHeaders(true),
+          body: JSON.stringify(payload),
+        });
+        const d = await r.json();
+        showStatus("ordersStatus", d);
+        if (r.ok && d.ok) loadOrders();
+      } catch (e) {
+        showStatus("ordersStatus", e.message);
+      }
+    }
+
+    async function notifyOrder(id) {
+      try {
+        const base = getBase();
+        const r = await fetch(`${base}/api/admin/orders/notify`, {
+          method: "POST",
+          headers: getHeaders(true),
+          body: JSON.stringify({ id }),
+        });
+        const d = await r.json();
+        showStatus("ordersStatus", d);
+      } catch (e) {
+        showStatus("ordersStatus", e.message);
+      }
+    }
+
+    async function sendBroadcast(offset) {
+      try {
+        const base = getBase();
+        const type = document.getElementById("bcType").value;
+        const media_url = document.getElementById("bcMedia").value.trim();
+        const message = document.getElementById("bcMessage").value.trim();
+        if (!message) return showStatus("bcStatus", "मजकूर आवश्यक आहे.");
+
+        const r = await fetch(`${base}/api/admin/broadcast`, {
+          method: "POST",
+          headers: getHeaders(true),
+          body: JSON.stringify({ type, message, media_url, offset }),
+        });
+        const d = await r.json();
+        showStatus("bcStatus", d);
+
+        nextBroadcastOffset = d.next_offset ?? null;
+        const btn = document.getElementById("btnNextBatch");
+        const lbl = document.getElementById("bcOffsetLabel");
+        if (nextBroadcastOffset !== null) {
+          btn.classList.remove("hidden");
+          lbl.textContent = `पुढचा offset: ${nextBroadcastOffset}`;
+        } else {
+          btn.classList.add("hidden");
+          lbl.textContent = "सर्व बॅच पूर्ण.";
+        }
+      } catch (e) {
+        showStatus("bcStatus", e.message);
+      }
+    }
+
+    function sendNextBatch() {
+      if (nextBroadcastOffset !== null) sendBroadcast(nextBroadcastOffset);
+    }
+
+    async function loadContacts() {
+      try {
+        const base = getBase();
+        const r = await fetch(`${base}/api/admin/contacts`, { headers: getHeaders(false) });
+        const d = await r.json();
+        if (!r.ok || !d.ok) return showStatus("contactsStatus", d);
+
+        const body = document.getElementById("contactsBody");
+        const rows = d.contacts || [];
+        if (!rows.length) {
+          body.innerHTML = `<tr><td colspan="5" class="muted">कोणतेही संपर्क नाहीत.</td></tr>`;
+          return;
+        }
+        body.innerHTML = rows.map((c) => `
+          <tr>
+            <td>${esc(c.name)}</td>
+            <td>${esc(c.phone)}</td>
+            <td><span class="pill">${esc(c.phone_type)}</span></td>
+            <td>${esc(c.category || "-")}</td>
+            <td><button class="red" onclick="deleteContact('${esc(c.id)}')">काढा</button></td>
+          </tr>
+        `).join("");
+      } catch (e) {
+        showStatus("contactsStatus", e.message);
+      }
+    }
+
+    async function addContact() {
+      try {
+        const base = getBase();
+        const name = document.getElementById("cName").value.trim();
+        const phone = document.getElementById("cPhone").value.replace(/\D/g, "");
+        const phone_type = document.getElementById("cType").value;
+        const category = document.getElementById("cCategory").value;
+
+        const r = await fetch(`${base}/api/admin/contacts`, {
+          method: "POST",
+          headers: getHeaders(true),
+          body: JSON.stringify({ name, phone, phone_type, category }),
+        });
+        const d = await r.json();
+        showStatus("contactsStatus", d);
+        if (r.ok && d.ok) {
+          document.getElementById("cName").value = "";
+          document.getElementById("cPhone").value = "";
+          loadContacts();
+        }
+      } catch (e) {
+        showStatus("contactsStatus", e.message);
+      }
+    }
+
+    async function deleteContact(id) {
+      try {
+        const base = getBase();
+        const r = await fetch(`${base}/api/admin/contacts?id=${encodeURIComponent(id)}`, {
+          method: "DELETE",
+          headers: getHeaders(false),
+        });
+        const d = await r.json();
+        showStatus("contactsStatus", d);
+        if (r.ok && d.ok) loadContacts();
+      } catch (e) {
+        showStatus("contactsStatus", e.message);
+      }
+    }
+
+    function esc(s) {
+      return String(s ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    init();
+  </script>
 </body>
 </html>
