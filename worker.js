@@ -39,6 +39,14 @@ export default {
       return handleBroadcast(request, env);
     }
 
+    if (url.pathname === "/api/admin/orders" && request.method === "GET") {
+      return handleOrdersList(request, env);
+    }
+
+    if (url.pathname === "/api/admin/orders/notify" && request.method === "POST") {
+      return handleOrderNotify(request, env);
+    }
+
     return json({ error: "Not Found" }, 404);
   },
 };
@@ -141,6 +149,8 @@ async function handleCreateBooking(request, env) {
 
     const rows = await dbRes.json();
     const created = Array.isArray(rows) ? rows[0] : rows;
+
+    await notifyProviders(env, created).catch(() => null);
 
     let emailSent = false;
     if (env.RESEND_API_KEY && env.ADMIN_EMAIL) {
@@ -566,5 +576,126 @@ function corsHeaders() {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, Authorization",
+  };
+}
+
+// ===== नवीन: ऑर्डर आली की योग्य कारागिरांना WhatsApp =====
+const SERVICE_LABELS = {
+  construction: "बांधकाम",
+  electrical: "इलेक्ट्रिकल",
+  water: "पाणी/प्लंबिंग",
+};
+
+function serviceLabel(cat) {
+  return SERVICE_LABELS[cat] || "इतर";
+}
+
+async function handleOrdersList(request, env) {
+  if (!isAdmin(request, env)) {
+    return json({ ok: false, error: "Unauthorized (अवैध ADMIN_API_KEY)." }, 401);
+  }
+  const table = env.BOOKINGS_TABLE || "bookings";
+  const res = await fetch(
+    `${sbBase(env)}/rest/v1/${table}?select=id,service_category,customer_name,location,pincode,provider_payout,created_at&order=created_at.desc&limit=30`,
+    { headers: sbHeaders(env) }
+  );
+  const rows = await res.json().catch(() => []);
+  if (!res.ok) return json({ ok: false, error: "ऑर्डर यादी मिळाली नाही." }, 500);
+  return json({ ok: true, orders: rows });
+}
+
+async function handleOrderNotify(request, env) {
+  if (!isAdmin(request, env)) {
+    return json({ ok: false, error: "Unauthorized (अवैध ADMIN_API_KEY)." }, 401);
+  }
+  const body = await request.json().catch(() => null);
+  const id = String((body && body.id) || "").trim();
+  if (!id) return json({ ok: false, error: "ऑर्डर id आवश्यक आहे." }, 400);
+  const table = env.BOOKINGS_TABLE || "bookings";
+  const res = await fetch(
+    `${sbBase(env)}/rest/v1/${table}?id=eq.${encodeURIComponent(id)}&limit=1`,
+    { headers: sbHeaders(env) }
+  );
+  const rows = await res.json().catch(() => []);
+  if (!res.ok || !Array.isArray(rows) || !rows[0]) {
+    return json({ ok: false, error: "ऑर्डर सापडली नाही." }, 404);
+  }
+  const r = await notifyProviders(env, rows[0]);
+  return json({ ok: true, ...r });
+}
+
+async function notifyProviders(env, b) {
+  const waToken = env.WHATSAPP_ACCESS_TOKEN || env.WHATSAPP_TOKEN;
+  if (!waToken || !env.WHATSAPP_PHONE_NUMBER_ID) {
+    return { matched: 0, sent: 0, failed: 0, first_error: "WhatsApp सेट नाही" };
+  }
+  const label = serviceLabel(b.service_category || b.service_type);
+  const res = await fetch(
+    `${sbBase(env)}/rest/v1/msg_contacts?select=name,phone,phone_type&category=eq.${encodeURIComponent(label)}&limit=30`,
+    { headers: sbHeaders(env) }
+  );
+  const list = await res.json().catch(() => []);
+  const people = Array.isArray(list) ? list : [];
+  const smart = people.filter((p) => p.phone_type === "smart");
+
+  const text = [
+    `नवीन काम #${String(b.id).slice(0, 8)}`,
+    `सेवा: ${label}`,
+    `ठिकाण: ${b.location || b.site_address || "-"}${b.pincode ? ` (${b.pincode})` : ""}`,
+    `तुमचे पेमेंट: ₹${b.provider_payout || "-"}`,
+    `ग्राहक: ${b.customer_name || "-"} (${b.phone || b.customer_phone || "-"})`,
+    "काम घ्यायचे असल्यास ग्राहकाला कॉल करा.",
+  ].join("\n");
+
+  const tpl = env.WA_TEMPLATE_ORDER || "";
+  const errs = (
+    await Promise.all(
+      smart.map(async (p) => {
+        const payload = tpl
+          ? {
+              messaging_product: "whatsapp",
+              to: `91${p.phone}`,
+              type: "template",
+              template: {
+                name: tpl,
+                language: { code: env.WA_TEMPLATE_LANG || "mr" },
+                components: [
+                  {
+                    type: "body",
+                    parameters: [
+                      { type: "text", text: p.name },
+                      { type: "text", text: text.replace(/\n/g, " | ") },
+                    ],
+                  },
+                ],
+              },
+            }
+          : {
+              messaging_product: "whatsapp",
+              to: `91${p.phone}`,
+              type: "text",
+              text: { body: text },
+            };
+        const r = await fetch(
+          `https://graph.facebook.com/v21.0/${env.WHATSAPP_PHONE_NUMBER_ID}/messages`,
+          {
+            method: "POST",
+            headers: { Authorization: `Bearer ${waToken}`, "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          }
+        ).catch(() => null);
+        if (r && r.ok) return null;
+        const e = r ? await r.json().catch(() => null) : null;
+        return (e && e.error && e.error.message) || "WhatsApp ला पोहोचता आले नाही.";
+      })
+    )
+  ).filter(Boolean);
+
+  return {
+    matched: people.length,
+    sent: smart.length - errs.length,
+    failed: errs.length,
+    first_error: errs[0] || null,
+    basic_skipped: people.length - smart.length,
   };
 }
