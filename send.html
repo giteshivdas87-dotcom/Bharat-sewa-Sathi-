@@ -107,4 +107,64 @@ function txt(p){
  var t=$("msg").value.split("{नाव}").join(p.name),l=$("media").value.trim();
  return l?t+"\n"+l:t;
 }
-function esc(s){var d=document.createElement("div");d.textContent=
+function esc(s){var d=document.createElement("div");d.textContent=s;return d.innerHTML}
+function render(){
+ var h="",c=0;
+ people.forEach(function(p,i){
+  if(filter!="all"&&p.type!=filter)return;
+  c++;
+  var q=encodeURIComponent(txt(p)),n="91"+p.phone;
+  h+='<div class="p"><div style="flex:1"><div class="n">'+esc(p.name)+'</div><div class="m">'+esc(p.cat)+' · '+(p.type=="smart"?"Smartphone":"साधा मोबाईल")+' · '+p.phone+'</div>'
+  +'<div class="b">'
+  +(p.type=="smart"?'<a class="wa" target="_blank" rel="noopener" href="https://wa.me/'+n+'?text='+q+'">WhatsApp</a>':'')
+  +'<a class="sm" href="sms:+'+n+'?body='+q+'">SMS</a>'
+  +'<a class="cl" href="tel:+'+n+'">कॉल</a>'
+  +'<button class="x" type="button" data-d="'+p.id+'">काढा</button>'
+  +'</div></div></div>';
+ });
+ $("list").innerHTML=c?h:'<p class="note">यादी रिकामी आहे. वर व्यक्ती जोडा.</p>';
+}
+$("type").onchange=function(){setTpl();render()};
+$("msg").oninput=render;$("media").oninput=render;
+$("add").onclick=function(){
+ var nm=$("nm").value.trim(),ph=$("ph").value.replace(/\D/g,"");
+ if(!nm||ph.length!=10){alert("नाव आणि 10 अंकी नंबर टाका");return}
+ api("/api/admin/contacts",{method:"POST",body:JSON.stringify({name:nm,phone:ph,phone_type:$("pt").value,category:$("ct").value})}).then(function(j){
+  if(!j.ok){alert(j.error||"जतन झाले नाही");return}
+  $("nm").value="";$("ph").value="";load();
+ });
+};
+$("list").onclick=function(e){
+ var d=e.target.getAttribute("data-d");
+ if(d&&confirm("ही व्यक्ती यादीतून काढायची?")){api("/api/admin/contacts?id="+encodeURIComponent(d),{method:"DELETE"}).then(load)}
+};
+$("login").onclick=load;
+function bulk(off,sent,failed,err){
+ api("/api/admin/broadcast",{method:"POST",body:JSON.stringify({type:$("type").value,message:$("msg").value,media_url:$("media").value.trim(),offset:off})}).then(function(j){
+  if(!j.ok){$("bs").textContent="थांबले: "+(j.error||j._s);return}
+  sent+=j.sent;failed+=j.failed;err=err||j.first_error;
+  if(j.next_offset!==null){$("bs").textContent="पाठवले: "+sent+"... चालू आहे";bulk(j.next_offset,sent,failed,err)}
+  else{$("bs").textContent="पूर्ण. पाठवले: "+sent+", अयशस्वी: "+failed+(err?". कारण: "+err:"")+(j.used_template?"":" (template नाही, साधा संदेश)")}
+ }).catch(function(){$("bs").textContent="Worker शी संपर्क झाला नाही."});
+}
+$("all").onclick=function(){
+ var n=people.filter(function(p){return p.type=="smart"}).length;
+ if(!n){alert("यादीत Smartphone वाली व्यक्ती नाही");return}
+ if(!$("msg").value.trim()){alert("संदेश लिहा");return}
+ if(confirm(n+" जणांना WhatsApp संदेश आपोआप जाईल. पाठवायचा?")){$("bs").textContent="सुरू...";bulk(0,0,0,null)}
+};
+$("tabs").onclick=function(e){
+ var f=e.target.getAttribute("data-f");if(!f)return;
+ filter=f;[].forEach.call($("tabs").children,function(b){b.className=b.getAttribute("data-f")==f?"on":""});render();
+};
+$("share").onclick=function(){
+ var t=$("msg").value.split("{नाव}").join("").replace("नमस्कार ,","नमस्कार,"),l=$("media").value.trim();
+ if(l)t+="\n"+l;
+ if(navigator.share){navigator.share({text:t}).catch(function(){})}
+ else{window.open("https://wa.me/?text="+encodeURIComponent(t),"_blank")}
+};
+setTpl();render();
+try{var k=localStorage.getItem("bss_key");if(k){$("key").value=k;load()}}catch(e){}
+</script>
+</body>
+</html>
