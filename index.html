@@ -11,11 +11,6 @@ header{background:linear-gradient(135deg,#0f172a,#1d4ed8);color:#fff;padding:28p
 header h1{margin:0 0 6px;font-size:1.7rem}header p{margin:0;opacity:.92}
 main{max-width:720px;margin:20px auto;padding:0 16px}
 .card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:22px;box-shadow:0 4px 16px rgba(15,23,42,.06)}
-.rates{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:14px 0 18px}
-@media(max-width:600px){.rates{grid-template-columns:1fr}}
-.rate{border:2px solid #cbd5e1;border-radius:12px;padding:14px;text-align:center;cursor:pointer;font-weight:700}
-.rate small{display:block;color:#475569}.rate input{width:auto;margin:0 0 6px}
-.rate:has(input:checked){border-color:#1d4ed8;background:#eff6ff}
 label{display:block;margin-bottom:12px;font-weight:600;color:#334155}
 input,select,textarea{display:block;width:100%;margin-top:6px;padding:12px;border:1px solid #cbd5e1;border-radius:8px;font-size:1rem;background:#fff}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:600px){.grid{grid-template-columns:1fr}}
@@ -29,55 +24,16 @@ button:disabled{background:#94a3b8}#bssStatus{margin-top:14px;font-weight:700;mi
 <header><h1>भारत सेवा साथी</h1><p>वाघोली, पुणे — मिस्त्री व बिगारी कामासाठी बुकिंग</p></header>
 <main><section class="card"><h2>कामगार बुकिंग</h2>
 <form id="bssBookingForm">
-<strong>कोणता कामगार पाहिजे?</strong>
-<div class="rates">
-<label class="rate"><input type="radio" name="worker_type" value="मिस्त्री" data-rate="1500" data-cat="construction" checked />मिस्त्री<small>₹1,500 / दिवस</small></label>
-<label class="rate"><input type="radio" name="worker_type" value="बिगारी" data-rate="1125" data-cat="construction" />बिगारी<small>₹1,125 / दिवस</small></label>
-<label class="rate"><input type="radio" name="worker_type" value="महिला बिगारी" data-rate="1000" data-cat="construction" />महिला बिगारी<small>₹1,000 / दिवस</small></label>
-<label class="rate"><input type="radio" name="worker_type" value="इलेक्ट्रिकल" data-rate="0" data-cat="electrical" />इलेक्ट्रिकल<small>दर काम पाहून</small></label>
-<label class="rate"><input type="radio" name="worker_type" value="प्लंबिंग" data-rate="0" data-cat="water" />प्लंबिंग<small>दर काम पाहून</small></label>
-<label class="rate"><input type="radio" name="worker_type" value="इतर काम" data-rate="0" data-cat="other" />इतर काम<small>दर काम पाहून</small></label>
-</div>
+<strong>किती कामगार पाहिजेत?</strong>
 <div class="grid">
-<label>किती कामगार?<input type="number" id="workerCount" min="1" max="50" value="1" required /></label>
+<label>मिस्त्री (₹1,500 / दिवस)<input type="number" id="mistriCount" min="0" max="50" value="1" /></label>
+<label>बिगारी (₹1,125 / दिवस)<input type="number" id="bigariCount" min="0" max="50" value="0" /></label>
+<label>महिला बिगारी (₹1,000 / दिवस)<input type="number" id="mahilaCount" min="0" max="50" value="0" /></label>
 <label>किती दिवस?<input type="number" id="workDays" min="1" max="365" value="1" required /></label>
 </div>
+<label>इतर काम असेल तर<select id="otherWork"><option value="">नाही</option><option value="इलेक्ट्रिकल">इलेक्ट्रिकल (दर काम पाहून)</option><option value="प्लंबिंग">प्लंबिंग (दर काम पाहून)</option><option value="इतर काम">इतर काम (दर काम पाहून)</option></select></label>
 <label>काम किती लांब आहे?<select id="travel"><option value="0">जवळ आहे, वाघोलीतच (प्रवास नाही)</option><option value="100">थोडं लांब आहे (प्रवास ₹100)</option><option value="200">खूप लांब आहे (प्रवास ₹200)</option></select></label>
 <div class="total" id="totalBox">एकूण अंदाजे रक्कम: <span id="totalPreview">₹1,500</span></div>
 <div class="grid">
 <label>तुमचं नाव<input type="text" name="customer_name" required placeholder="पूर्ण नाव" /></label>
-<label>मोबाईल नंबर (WhatsApp)<input type="tel" name="phone" required pattern="[0-9]{10}" maxlength="10" inputmode="numeric" placeholder="98XXXXXXXX" /></label>
-</div>
-<div class="grid">
-<label>पिनकोड<input type="text" name="pincode" required pattern="[0-9]{6}" maxlength="6" inputmode="numeric" placeholder="उदा. 412207" /></label>
-<label>कामाचा पत्ता / परिसर<input type="text" name="location" required placeholder="उदा. बकोरी रोड, वाघोली, पुणे" /></label>
-</div>
-<label>कामाचा तपशील<textarea name="notes" id="notes" rows="3" placeholder="उदा. भिंत बांधायची आहे, प्लास्टर करायचं आहे"></textarea></label>
-<button type="submit" id="bssSubmitBtn">बुकिंग करा</button>
-<div id="bssStatus" role="status" aria-live="polite"></div>
-</form></section></main>
-<footer>Bharat Sewa Sathi • वाघोली, पुणे</footer>
-<script>
-const WORKER_API_URL="https://bharat-sewa-sathi-api.giteshivdas87.workers.dev/api/bookings";
-const form=document.getElementById("bssBookingForm"),statusEl=document.getElementById("bssStatus"),submitBtn=document.getElementById("bssSubmitBtn");
-const totalBox=document.getElementById("totalBox"),totalPreview=document.getElementById("totalPreview");
-const sel=()=>document.querySelector('input[name="worker_type"]:checked');
-function total(){const r=Number(sel().dataset.rate)||0,c=Math.max(1,Number(workerCount.value)||1),d=Math.max(1,Number(workDays.value)||1);return r*c*d+(r>0?Number(travel.value)||0:0);}
-function update(){const t=total();totalBox.style.display=t>0?"block":"none";totalPreview.textContent="₹"+t.toLocaleString("en-IN");}
-form.addEventListener("input",update);form.addEventListener("change",update);update();
-form.addEventListener("submit",async e=>{
-e.preventDefault();submitBtn.disabled=true;statusEl.className="";statusEl.textContent="बुकिंग नोंदवत आहे...";
-const w=sel(),userNotes=notes.value.trim();
-const payload={service_category:w.dataset.cat,customer_name:form.customer_name.value.trim(),phone:form.phone.value.trim(),pincode:form.pincode.value.trim(),location:form.location.value.trim(),estimated_amount:total(),notes:w.value+" | कामगार: "+workerCount.value+" | दिवस: "+workDays.value+(Number(travel.value)>0?" | प्रवास: ₹"+travel.value:"")+(userNotes?" | "+userNotes:"")};
-try{
-const res=await fetch(WORKER_API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
-const data=await res.json();
-if(!res.ok)throw new Error(data.error||"बुकिंग होऊ शकलं नाही. पुन्हा प्रयत्न करा.");
-statusEl.className="ok";statusEl.textContent="बुकिंग झालं! ऑर्डर नंबर: #"+data.booking_id+" — आम्ही फोन करून खात्री करू.";
-form.reset();document.querySelector('input[name="worker_type"][value="मिस्त्री"]').checked=true;update();
-}catch(err){statusEl.className="err";statusEl.textContent="त्रुटी: "+err.message;}
-finally{submitBtn.disabled=false;}
-});
-</script>
-</body>
-</html>
+<label>मोबाईल नंबर (WhatsApp)<input type="tel" name="phone" required pattern="[0-9]{10}" maxlength="10" inputmode="numeric" placeholder="98
