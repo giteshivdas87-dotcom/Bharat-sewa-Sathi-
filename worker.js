@@ -30,6 +30,15 @@ export default {
       return handleVerifyPaid(request, env);
     }
 
+    // ===== नवीन: संपर्क यादी आणि सर्वांना संदेश =====
+    if (url.pathname === "/api/admin/contacts") {
+      return handleContacts(request, env, url);
+    }
+
+    if (url.pathname === "/api/admin/broadcast" && request.method === "POST") {
+      return handleBroadcast(request, env);
+    }
+
     return json({ error: "Not Found" }, 404);
   },
 };
@@ -345,6 +354,206 @@ async function handleVerifyPaid(request, env) {
   }
 }
 
+// ===================== नवीन भाग: संपर्क आणि संदेश =====================
+
+function isAdmin(request, env) {
+  const auth = request.headers.get("Authorization") || "";
+  const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+  return Boolean(env.ADMIN_API_KEY) && token === env.ADMIN_API_KEY;
+}
+
+function sbHeaders(env, extra) {
+  return {
+    apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+    Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+    "Content-Type": "application/json",
+    ...(extra || {}),
+  };
+}
+
+function sbBase(env) {
+  return String(env.SUPABASE_URL || "").replace(/\/+$/, "");
+}
+
+async function handleContacts(request, env, url) {
+  try {
+    if (!isAdmin(request, env)) {
+      return json({ ok: false, error: "Unauthorized (अवैध ADMIN_API_KEY)." }, 401);
+    }
+    if (!sbBase(env) || !env.SUPABASE_SERVICE_ROLE_KEY) {
+      return json({ ok: false, error: "Supabase secrets कॉन्फिगर केलेले नाहीत." }, 500);
+    }
+    const table = `${sbBase(env)}/rest/v1/msg_contacts`;
+
+    if (request.method === "GET") {
+      const res = await fetch(`${table}?select=*&order=created_at.desc&limit=1000`, {
+        headers: sbHeaders(env),
+      });
+      const rows = await res.json().catch(() => []);
+      if (!res.ok) return json({ ok: false, error: "यादी मिळाली नाही.", details: rows }, 500);
+      return json({ ok: true, contacts: rows });
+    }
+
+    if (request.method === "POST") {
+      const body = await request.json().catch(() => null);
+      if (!body || typeof body !== "object") {
+        return json({ ok: false, error: "अवैध JSON डेटा." }, 400);
+      }
+      const name = String(body.name || "").trim().slice(0, 80);
+      const phone = String(body.phone || "").replace(/\D/g, "");
+      const phoneType = body.phone_type === "basic" ? "basic" : "smart";
+      const category = String(body.category || "इतर").trim().slice(0, 40);
+      if (!name || phone.length !== 10) {
+        return json({ ok: false, error: "नाव आणि 10 अंकी नंबर आवश्यक आहे." }, 400);
+      }
+      const res = await fetch(table, {
+        method: "POST",
+        headers: sbHeaders(env, { Prefer: "return=representation" }),
+        body: JSON.stringify({ name, phone, phone_type: phoneType, category }),
+      });
+      const data = await res.json().catch(() => null);
+      if (res.status === 409) {
+        return json({ ok: false, error: "हा नंबर आधीच यादीत आहे." }, 409);
+      }
+      if (!res.ok) return json({ ok: false, error: "संपर्क जतन झाला नाही.", details: data }, 500);
+      return json({ ok: true, contact: Array.isArray(data) ? data[0] : data }, 201);
+    }
+
+    if (request.method === "DELETE") {
+      const id = String(url.searchParams.get("id") || "").trim();
+      if (!UUID_REGEX.test(id)) return json({ ok: false, error: "अवैध id." }, 400);
+      const res = await fetch(`${table}?id=eq.${encodeURIComponent(id)}`, {
+        method: "DELETE",
+        headers: sbHeaders(env),
+      });
+      if (!res.ok) return json({ ok: false, error: "संपर्क काढला गेला नाही." }, 500);
+      return json({ ok: true });
+    }
+
+    return json({ ok: false, error: "Method not allowed" }, 405);
+  } catch (err) {
+    return json({ ok: false, error: err.message || "सर्व्हरमध्ये त्रुटी आली." }, 500);
+  }
+}
+
+// Cloudflare free plan मध्ये एका request मध्ये ~50 बाह्य calls ची मर्यादा असते,
+// म्हणून एका वेळी 40 जणांना पाठवतो; बाकीच्यांसाठी next_offset परत येतो.
+const BROADCAST_BATCH = 40;
+
+async function handleBroadcast(request, env) {
+  try {
+    if (!isAdmin(request, env)) {
+      return json({ ok: false, error: "Unauthorized (अवैध ADMIN_API_KEY)." }, 401);
+    }
+    const waToken = env.WHATSAPP_ACCESS_TOKEN || env.WHATSAPP_TOKEN;
+    if (!waToken || !env.WHATSAPP_PHONE_NUMBER_ID) {
+      return json({ ok: false, error: "WhatsApp token / phone_number_id सेट नाही." }, 500);
+    }
+    if (!sbBase(env) || !env.SUPABASE_SERVICE_ROLE_KEY) {
+      return json({ ok: false, error: "Supabase secrets कॉन्फिगर केलेले नाहीत." }, 500);
+    }
+
+    const body = await request.json().catch(() => null);
+    if (!body || typeof body !== "object") {
+      return json({ ok: false, error: "अवैध JSON डेटा." }, 400);
+    }
+
+    const type = ["order", "work", "ad"].includes(body.type) ? body.type : null;
+    const message = String(body.message || "").trim().slice(0, 900);
+    const media = String(body.media_url || "").trim();
+    const offset = Math.max(0, parseInt(body.offset, 10) || 0);
+    if (!type || !message) {
+      return json({ ok: false, error: "संदेशाचा प्रकार आणि मजकूर आवश्यक आहे." }, 400);
+    }
+    if (media && !/^https:\/\//i.test(media)) {
+      return json({ ok: false, error: "Audio/video लिंक https:// ने सुरू व्हायला हवी." }, 400);
+    }
+
+    // फक्त smartphone वाल्यांना WhatsApp जातो
+    const listRes = await fetch(
+      `${sbBase(env)}/rest/v1/msg_contacts?select=name,phone&phone_type=eq.smart&order=created_at.asc&offset=${offset}&limit=${BROADCAST_BATCH}`,
+      { headers: sbHeaders(env) }
+    );
+    const people = await listRes.json().catch(() => []);
+    if (!listRes.ok || !Array.isArray(people)) {
+      return json({ ok: false, error: "यादी मिळाली नाही." }, 500);
+    }
+
+    // Meta ने मंजूर केलेल्या template चे नाव (Worker variables मध्ये) असेल तर ते वापरतो,
+    // नसेल तर साधा text संदेश (हा फक्त test नंबर किंवा 24 तासांच्या आतील संभाषणात चालतो).
+    const tplName =
+      (type === "order" && env.WA_TEMPLATE_ORDER) ||
+      (type === "work" && env.WA_TEMPLATE_WORK) ||
+      (type === "ad" && env.WA_TEMPLATE_AD) ||
+      "";
+    const tplLang = env.WA_TEMPLATE_LANG || "mr";
+
+    let sent = 0;
+    let failed = 0;
+    let firstError = null;
+
+    for (const p of people) {
+      const personal = message.split("{नाव}").join(p.name);
+      const fullText = media ? `${personal}\n${media}` : personal;
+      const payload = tplName
+        ? {
+            messaging_product: "whatsapp",
+            to: `91${p.phone}`,
+            type: "template",
+            template: {
+              name: tplName,
+              language: { code: tplLang },
+              components: [
+                {
+                  type: "body",
+                  parameters: [
+                    { type: "text", text: p.name },
+                    { type: "text", text: fullText.replace(/\s*\n+\s*/g, " ").slice(0, 1000) },
+                  ],
+                },
+              ],
+            },
+          }
+        : {
+            messaging_product: "whatsapp",
+            to: `91${p.phone}`,
+            type: "text",
+            text: { body: fullText, preview_url: true },
+          };
+
+      const waRes = await fetch(
+        `https://graph.facebook.com/v21.0/${env.WHATSAPP_PHONE_NUMBER_ID}/messages`,
+        {
+          method: "POST",
+          headers: { Authorization: `Bearer ${waToken}`, "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        }
+      ).catch(() => null);
+
+      if (waRes && waRes.ok) {
+        sent += 1;
+      } else {
+        failed += 1;
+        if (!firstError) {
+          const e = waRes ? await waRes.json().catch(() => null) : null;
+          firstError = (e && e.error && e.error.message) || "WhatsApp ला पोहोचता आले नाही.";
+        }
+      }
+    }
+
+    return json({
+      ok: true,
+      used_template: Boolean(tplName),
+      sent,
+      failed,
+      first_error: firstError,
+      next_offset: people.length === BROADCAST_BATCH ? offset + BROADCAST_BATCH : null,
+    });
+  } catch (err) {
+    return json({ ok: false, error: err.message || "सर्व्हरमध्ये त्रुटी आली." }, 500);
+  }
+}
+
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
@@ -355,7 +564,7 @@ function json(data, status = 200) {
 function corsHeaders() {
   return {
     "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, Authorization",
   };
 }
