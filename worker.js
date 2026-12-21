@@ -372,7 +372,7 @@ function sbHeaders(env, extra) {
 }
 
 function sbBase(env) {
-  return String(env.SUPABASE_URL || "").replace(/\/+$/, "");
+  return String(env.SUPABASE_URL || "").replace(/\/+$/, "").replace(/\/rest\/v1$/, "");
 }
 
 async function handleContacts(request, env, url) {
