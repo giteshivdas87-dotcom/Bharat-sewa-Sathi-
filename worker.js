@@ -30,7 +30,7 @@ export default {
       return handleVerifyPaid(request, env);
     }
 
-    // ===== नवीन: संपर्क यादी आणि सर्वांना संदेश =====
+    // ===== संपर्क यादी आणि सर्वांना संदेश =====
     if (url.pathname === "/api/admin/contacts") {
       return handleContacts(request, env, url);
     }
@@ -59,6 +59,26 @@ function calcSplit(amount) {
   return { total, commissionRate, commissionAmount, providerPayout };
 }
 
+function normalizeWaPhone(raw) {
+  const digits = String(raw || "").replace(/\D/g, "");
+  if (digits.length === 10) return `91${digits}`;
+  if (digits.length === 12 && digits.startsWith("91")) return digits;
+  return digits;
+}
+
+// पूर्ण पत्त्याऐवजी फक्त सुरुवातीचा परिसर दाखवण्यासाठी (उदा. "वाघोली पुणे")
+function formatAreaOnly(raw) {
+  const s = String(raw || "").trim();
+  if (!s) return "-";
+  return s.split(",")[0].trim() || s;
+}
+
+function formatPayoutText(payout) {
+  const n = Number(payout);
+  if (!Number.isFinite(n) || n <= 0) return "ठरल्याप्रमाणे (चर्चेनंतर)";
+  return `₹${n}`;
+}
+
 async function handleCreateBooking(request, env) {
   try {
     const body = await request.json().catch(() => null);
@@ -76,7 +96,10 @@ async function handleCreateBooking(request, env) {
     const pincode = /^\d{6}$/.test(rawPincode) ? rawPincode : null;
     const location = String(body.location || "").trim();
     const notes = String(body.notes || "").trim();
-    const estimatedAmount = Number(body.estimated_amount);
+    const estimatedAmount =
+      body.estimated_amount === "" || body.estimated_amount == null
+        ? 0
+        : Number(body.estimated_amount);
 
     if (!ALLOWED_CATEGORIES.has(category)) {
       return json({ error: "अवैध सेवा प्रकार." }, 400);
@@ -91,7 +114,7 @@ async function handleCreateBooking(request, env) {
       return json({ error: "कृपया सर्व आवश्यक माहिती योग्य भरा." }, 400);
     }
 
-    const supabaseUrl = String(env.SUPABASE_URL || "").replace(/\/+$/, "");
+    const supabaseUrl = sbBase(env);
     const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY;
     if (!supabaseUrl || !serviceKey) {
       return json({ error: "Supabase secrets कॉन्फिगर केलेले नाहीत." }, 500);
@@ -106,7 +129,6 @@ async function handleCreateBooking(request, env) {
       .filter(Boolean)
       .join(" | ");
 
-    // तुमच्या सध्याच्या bookings टेबलनुसार insert (हवे असल्यास env.BOOKINGS_TABLE = "orders" ठेवता येईल)
     const bookingsTable = env.BOOKINGS_TABLE || "bookings";
     const insertPayload = {
       customer_name: customerName,
@@ -130,12 +152,7 @@ async function handleCreateBooking(request, env) {
 
     const dbRes = await fetch(`${supabaseUrl}/rest/v1/${bookingsTable}`, {
       method: "POST",
-      headers: {
-        apikey: serviceKey,
-        Authorization: `Bearer ${serviceKey}`,
-        "Content-Type": "application/json",
-        Prefer: "return=representation",
-      },
+      headers: sbHeaders(env, { Prefer: "return=representation" }),
       body: JSON.stringify(insertPayload),
     });
 
@@ -150,7 +167,8 @@ async function handleCreateBooking(request, env) {
     const rows = await dbRes.json();
     const created = Array.isArray(rows) ? rows[0] : rows;
 
-    await notifyProviders(env, created).catch(() => null);
+    // ऑर्डर तयार झाल्यावर लगेच "पैसे जमा" दावा न करता फक्त उपलब्ध कामाचा अलर्ट
+    const providerNotify = await notifyProviders(env, created).catch(() => null);
 
     let emailSent = false;
     if (env.RESEND_API_KEY && env.ADMIN_EMAIL) {
@@ -172,9 +190,9 @@ async function handleCreateBooking(request, env) {
             `फोन: ${phone}`,
             `पिनकोड: ${pincode || "-"}`,
             `ठिकाण: ${location}`,
-            `रक्कम: ₹${split.total}`,
+            `रक्कम: ${split.total > 0 ? `₹${split.total}` : "ठरल्याप्रमाणे"}`,
             `कमिशन (20%): ₹${split.commissionAmount}`,
-            `प्रोव्हायडर पेआउट: ₹${split.providerPayout}`,
+            `प्रोव्हायडर पेआउट: ${formatPayoutText(split.providerPayout)}`,
             `तपशील: ${combinedNotes}`,
           ].join("\n"),
         }),
@@ -195,10 +213,10 @@ async function handleCreateBooking(request, env) {
           },
           body: JSON.stringify({
             messaging_product: "whatsapp",
-            to: env.ADMIN_WHATSAPP,
+            to: normalizeWaPhone(env.ADMIN_WHATSAPP),
             type: "text",
             text: {
-              body: `Bharat Sewa Sathi #${created.id}\nसेवा: ${category}\nपिनकोड: ${pincode || "-"}\nनाव: ${customerName} (${phone})\n${combinedNotes}\nरक्कम: ₹${split.total} | कमिशन: ₹${split.commissionAmount}`,
+              body: `Bharat Sewa Sathi #${created.id}\nसेवा: ${category}\nपिनकोड: ${pincode || "-"}\nनाव: ${customerName} (${phone})\n${combinedNotes}\nरक्कम: ${split.total > 0 ? `₹${split.total}` : "ठरल्याप्रमाणे"} | कमिशन: ₹${split.commissionAmount}`,
             },
           }),
         }
@@ -216,6 +234,7 @@ async function handleCreateBooking(request, env) {
         provider_payout: split.providerPayout,
         email_sent: emailSent,
         whatsapp_sent: whatsappSent,
+        provider_notify: providerNotify,
       },
       201
     );
@@ -226,9 +245,7 @@ async function handleCreateBooking(request, env) {
 
 async function handleVerifyPaid(request, env) {
   try {
-    const auth = request.headers.get("Authorization") || "";
-    const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
-    if (!env.ADMIN_API_KEY || token !== env.ADMIN_API_KEY) {
+    if (!isAdmin(request, env)) {
       return json({ ok: false, error: "Unauthorized (अवैध ADMIN_API_KEY)." }, 401);
     }
 
@@ -237,7 +254,7 @@ async function handleVerifyPaid(request, env) {
       return json({ ok: false, error: "अवैध JSON डेटा." }, 400);
     }
 
-    const supabaseUrl = String(env.SUPABASE_URL || "").replace(/\/+$/, "");
+    const supabaseUrl = sbBase(env);
     const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY;
     if (!supabaseUrl || !serviceKey) {
       return json({ ok: false, error: "Supabase secrets कॉन्फिगर केलेले नाहीत." }, 500);
@@ -254,12 +271,10 @@ async function handleVerifyPaid(request, env) {
       return json({ ok: false, error: "id किंवा booking_code आवश्यक आहे." }, 400);
     }
 
-    const lookupRes = await fetch(`${supabaseUrl}/rest/v1/${bookingsTable}?${filterQuery}&limit=1`, {
-      headers: {
-        apikey: serviceKey,
-        Authorization: `Bearer ${serviceKey}`,
-      },
-    });
+    const lookupRes = await fetch(
+      `${supabaseUrl}/rest/v1/${bookingsTable}?${filterQuery}&limit=1`,
+      { headers: sbHeaders(env) }
+    );
     const existingRows = await lookupRes.json().catch(() => []);
     const existing = Array.isArray(existingRows) ? existingRows[0] : null;
 
@@ -277,12 +292,7 @@ async function handleVerifyPaid(request, env) {
       `${supabaseUrl}/rest/v1/${bookingsTable}?id=eq.${encodeURIComponent(existing.id)}`,
       {
         method: "PATCH",
-        headers: {
-          apikey: serviceKey,
-          Authorization: `Bearer ${serviceKey}`,
-          "Content-Type": "application/json",
-          Prefer: "return=representation",
-        },
+        headers: sbHeaders(env, { Prefer: "return=representation" }),
         body: JSON.stringify({
           status: "paid",
           payment_status: "paid",
@@ -303,16 +313,15 @@ async function handleVerifyPaid(request, env) {
     const updatedRows = await patchRes.json();
     const updated = Array.isArray(updatedRows) ? updatedRows[0] : existing;
 
-    const targetPhone = String(
+    const targetPhone = normalizeWaPhone(
       body.customer_phone || existing.customer_phone || existing.phone || ""
-    ).replace(/\D/g, "");
+    );
     const waToken = env.WHATSAPP_ACCESS_TOKEN || env.WHATSAPP_TOKEN;
     let whatsappSent = false;
     let whatsappResponse = null;
     let whatsappSkipReason = null;
 
     if (waToken && env.WHATSAPP_PHONE_NUMBER_ID && targetPhone) {
-      const toPhone = targetPhone.length === 10 ? `91${targetPhone}` : targetPhone;
       const waRes = await fetch(
         `https://graph.facebook.com/v21.0/${env.WHATSAPP_PHONE_NUMBER_ID}/messages`,
         {
@@ -323,10 +332,10 @@ async function handleVerifyPaid(request, env) {
           },
           body: JSON.stringify({
             messaging_product: "whatsapp",
-            to: toPhone,
+            to: targetPhone,
             type: "text",
             text: {
-              body: `Bharat Sewa Sathi: तुमचे पेमेंट (₹${split.total}) पडताळले गेले आहे. ऑर्डर ID: #${updated.id}`,
+              body: `Bharat Sewa Sathi: तुमचे पेमेंट (${split.total > 0 ? `₹${split.total}` : "पडताळलेले"}) पडताळले गेले आहे. ऑर्डर ID: #${updated.id}`,
             },
           }),
         }
@@ -337,15 +346,19 @@ async function handleVerifyPaid(request, env) {
       whatsappSkipReason = "WhatsApp token / phone_number_id / customer phone उपलब्ध नाही.";
     }
 
-    await fetch(`${supabaseUrl}/rest/v1/${bookingsTable}?id=eq.${encodeURIComponent(existing.id)}`, {
-      method: "PATCH",
-      headers: {
-        apikey: serviceKey,
-        Authorization: `Bearer ${serviceKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ whatsapp_sent: whatsappSent }),
-    }).catch(() => null);
+    await fetch(
+      `${supabaseUrl}/rest/v1/${bookingsTable}?id=eq.${encodeURIComponent(existing.id)}`,
+      {
+        method: "PATCH",
+        headers: sbHeaders(env),
+        body: JSON.stringify({ whatsapp_sent: whatsappSent }),
+      }
+    ).catch(() => null);
+
+    // पेमेंट पडताळल्यावरच कारागिरांना "पेमेंट पडताळलेले आहे" असा संदेश
+    const providerNotify = await notifyProvidersPaymentVerified(env, updated, split).catch(
+      () => null
+    );
 
     return json({
       ok: true,
@@ -358,13 +371,14 @@ async function handleVerifyPaid(request, env) {
       whatsapp_sent: whatsappSent,
       whatsapp_skip_reason: whatsappSkipReason,
       whatsapp_response: whatsappResponse,
+      provider_notify: providerNotify,
     });
   } catch (err) {
     return json({ ok: false, error: err.message || "सर्व्हरमध्ये त्रुटी आली." }, 500);
   }
 }
 
-// ===================== नवीन भाग: संपर्क आणि संदेश =====================
+// ===================== संपर्क आणि संदेश =====================
 
 function isAdmin(request, env) {
   const auth = request.headers.get("Authorization") || "";
@@ -382,7 +396,9 @@ function sbHeaders(env, extra) {
 }
 
 function sbBase(env) {
-  return String(env.SUPABASE_URL || "").replace(/\/+$/, "").replace(/\/rest\/v1$/, "");
+  return String(env.SUPABASE_URL || "")
+    .replace(/\/+$/, "")
+    .replace(/\/rest\/v1$/, "");
 }
 
 async function handleContacts(request, env, url) {
@@ -446,8 +462,6 @@ async function handleContacts(request, env, url) {
   }
 }
 
-// Cloudflare free plan मध्ये एका request मध्ये ~50 बाह्य calls ची मर्यादा असते,
-// म्हणून एका वेळी 40 जणांना पाठवतो; बाकीच्यांसाठी next_offset परत येतो.
 const BROADCAST_BATCH = 40;
 
 async function handleBroadcast(request, env) {
@@ -479,7 +493,6 @@ async function handleBroadcast(request, env) {
       return json({ ok: false, error: "Audio/video लिंक https:// ने सुरू व्हायला हवी." }, 400);
     }
 
-    // फक्त smartphone वाल्यांना WhatsApp जातो
     const listRes = await fetch(
       `${sbBase(env)}/rest/v1/msg_contacts?select=name,phone&phone_type=eq.smart&order=created_at.asc&offset=${offset}&limit=${BROADCAST_BATCH}`,
       { headers: sbHeaders(env) }
@@ -489,8 +502,6 @@ async function handleBroadcast(request, env) {
       return json({ ok: false, error: "यादी मिळाली नाही." }, 500);
     }
 
-    // Meta ने मंजूर केलेल्या template चे नाव (Worker variables मध्ये) असेल तर ते वापरतो,
-    // नसेल तर साधा text संदेश (हा फक्त test नंबर किंवा 24 तासांच्या आतील संभाषणात चालतो).
     const tplName =
       (type === "order" && env.WA_TEMPLATE_ORDER) ||
       (type === "work" && env.WA_TEMPLATE_WORK) ||
@@ -503,12 +514,13 @@ async function handleBroadcast(request, env) {
     let firstError = null;
 
     for (const p of people) {
+      const toPhone = normalizeWaPhone(p.phone);
       const personal = message.split("{नाव}").join(p.name);
       const fullText = media ? `${personal}\n${media}` : personal;
       const payload = tplName
         ? {
             messaging_product: "whatsapp",
-            to: `91${p.phone}`,
+            to: toPhone,
             type: "template",
             template: {
               name: tplName,
@@ -526,7 +538,7 @@ async function handleBroadcast(request, env) {
           }
         : {
             messaging_product: "whatsapp",
-            to: `91${p.phone}`,
+            to: toPhone,
             type: "text",
             text: { body: fullText, preview_url: true },
           };
@@ -579,7 +591,7 @@ function corsHeaders() {
   };
 }
 
-// ===== नवीन: ऑर्डर आली की योग्य कारागिरांना WhatsApp =====
+// ===== ऑर्डर आली की योग्य कारागिरांना WhatsApp =====
 const SERVICE_LABELS = {
   construction: "बांधकाम",
   electrical: "इलेक्ट्रिकल",
@@ -593,6 +605,9 @@ function serviceLabel(cat) {
 async function handleOrdersList(request, env) {
   if (!isAdmin(request, env)) {
     return json({ ok: false, error: "Unauthorized (अवैध ADMIN_API_KEY)." }, 401);
+  }
+  if (!sbBase(env) || !env.SUPABASE_SERVICE_ROLE_KEY) {
+    return json({ ok: false, error: "Supabase secrets कॉन्फिगर केलेले नाहीत." }, 500);
   }
   const table = env.BOOKINGS_TABLE || "bookings";
   const res = await fetch(
@@ -608,6 +623,9 @@ async function handleOrderNotify(request, env) {
   if (!isAdmin(request, env)) {
     return json({ ok: false, error: "Unauthorized (अवैध ADMIN_API_KEY)." }, 401);
   }
+  if (!sbBase(env) || !env.SUPABASE_SERVICE_ROLE_KEY) {
+    return json({ ok: false, error: "Supabase secrets कॉन्फिगर केलेले नाहीत." }, 500);
+  }
   const body = await request.json().catch(() => null);
   const id = String((body && body.id) || "").trim();
   if (!id) return json({ ok: false, error: "ऑर्डर id आवश्यक आहे." }, 400);
@@ -620,40 +638,37 @@ async function handleOrderNotify(request, env) {
   if (!res.ok || !Array.isArray(rows) || !rows[0]) {
     return json({ ok: false, error: "ऑर्डर सापडली नाही." }, 404);
   }
-  const r = await notifyProviders(env, rows[0]);
-  return json({ ok: true, ...r });
+  const order = rows[0];
+  const isPaid = order.payment_status === "paid" || order.status === "paid";
+  const split = calcSplit(order.total_amount || order.estimated_amount || 0);
+  const r = isPaid
+    ? await notifyProvidersPaymentVerified(env, order, split)
+    : await notifyProviders(env, order);
+  return json({ ok: true, payment_verified: isPaid, ...r });
 }
 
-async function notifyProviders(env, b) {
+async function sendWaToSmartProviders(env, categoryLabel, text) {
   const waToken = env.WHATSAPP_ACCESS_TOKEN || env.WHATSAPP_TOKEN;
   if (!waToken || !env.WHATSAPP_PHONE_NUMBER_ID) {
-    return { matched: 0, sent: 0, failed: 0, first_error: "WhatsApp सेट नाही" };
+    return { matched: 0, sent: 0, failed: 0, first_error: "WhatsApp सेट नाही", basic_skipped: 0 };
   }
-  const label = serviceLabel(b.service_category || b.service_type);
   const res = await fetch(
-    `${sbBase(env)}/rest/v1/msg_contacts?select=name,phone,phone_type&category=eq.${encodeURIComponent(label)}&limit=30`,
+    `${sbBase(env)}/rest/v1/msg_contacts?select=name,phone,phone_type&category=eq.${encodeURIComponent(categoryLabel)}&limit=30`,
     { headers: sbHeaders(env) }
   );
   const list = await res.json().catch(() => []);
   const people = Array.isArray(list) ? list : [];
   const smart = people.filter((p) => p.phone_type === "smart");
 
-  const text = [
-    `नवीन काम #${String(b.id).slice(0, 8)}`,
-    `सेवा: ${label}`,
-    `ठिकाण: ${b.location || b.site_address || "-"}${b.pincode ? ` (${b.pincode})` : ""}`,
-    `तुमचे पेमेंट: ₹${b.provider_payout || "-"}`,
-    "काम घ्यायचे असल्यास या नंबरवर उत्तर द्या.",
-  ].join("\n");
-
   const tpl = env.WA_TEMPLATE_ORDER || "";
   const errs = (
     await Promise.all(
       smart.map(async (p) => {
+        const toPhone = normalizeWaPhone(p.phone);
         const payload = tpl
           ? {
               messaging_product: "whatsapp",
-              to: `91${p.phone}`,
+              to: toPhone,
               type: "template",
               template: {
                 name: tpl,
@@ -663,7 +678,7 @@ async function notifyProviders(env, b) {
                     type: "body",
                     parameters: [
                       { type: "text", text: p.name },
-                      { type: "text", text: text.replace(/\n/g, " | ") },
+                      { type: "text", text: text.replace(/\n/g, " | ").slice(0, 1000) },
                     ],
                   },
                 ],
@@ -671,7 +686,7 @@ async function notifyProviders(env, b) {
             }
           : {
               messaging_product: "whatsapp",
-              to: `91${p.phone}`,
+              to: toPhone,
               type: "text",
               text: { body: text },
             };
@@ -697,4 +712,32 @@ async function notifyProviders(env, b) {
     first_error: errs[0] || null,
     basic_skipped: people.length - smart.length,
   };
+}
+
+async function notifyProviders(env, b) {
+  const label = serviceLabel(b.service_category || b.service_type);
+  const area = formatAreaOnly(b.location || b.site_address);
+  const text = [
+    `नवीन काम #${String(b.id).slice(0, 8)}`,
+    `सेवा: ${label}`,
+    `परिसर: ${area}${b.pincode ? ` (${b.pincode})` : ""}`,
+    `अंदाजे पेमेंट: ${formatPayoutText(b.provider_payout)}`,
+    "पेमेंट पडताळणी प्रलंबित; काम घ्यायचे असल्यास या नंबरवर उत्तर द्या.",
+  ].join("\n");
+  return sendWaToSmartProviders(env, label, text);
+}
+
+async function notifyProvidersPaymentVerified(env, order, split) {
+  const label = serviceLabel(order.service_category || order.service_type);
+  const area = formatAreaOnly(order.location || order.site_address);
+  const payoutText = formatPayoutText(split ? split.providerPayout : order.provider_payout);
+  const text = [
+    `पेमेंट पडताळलेले काम #${String(order.id).slice(0, 8)}`,
+    `सेवा: ${label}`,
+    `परिसर: ${area}${order.pincode ? ` (${order.pincode})` : ""}`,
+    `पेमेंट: ${payoutText}, काम पूर्ण झाल्यावर ग्राहकाच्या पुष्टीनंतर २४ तासांत.`,
+    `ग्राहकाचे पेमेंट आमच्याकडे पडताळले गेले आहे.`,
+    `काम घ्यायचे असल्यास या नंबरवर उत्तर द्या.`,
+  ].join("\n");
+  return sendWaToSmartProviders(env, label, text);
 }
