@@ -720,9 +720,9 @@ async function notifyProviders(env, b) {
   const text = [
     `नवीन काम #${String(b.id).slice(0, 8)}`,
     `सेवा: ${label}`,
-    `परिसर: ${area}${b.pincode ? ` (${b.pincode})` : ""}`,
+    `परिसर: ${area} (सविस्तर पत्ता पडताळणीनंतर दिला जाईल)`,
     `अंदाजे पेमेंट: ${formatPayoutText(b.provider_payout)}`,
-    "पेमेंट पडताळणी प्रलंबित; काम घ्यायचे असल्यास या नंबरवर उत्तर द्या.",
+    "काम घ्यायचे असल्यास या नंबरवर उत्तर द्या.",
   ].join("\n");
   return sendWaToSmartProviders(env, label, text);
 }
@@ -734,10 +734,9 @@ async function notifyProvidersPaymentVerified(env, order, split) {
   const text = [
     `पेमेंट पडताळलेले काम #${String(order.id).slice(0, 8)}`,
     `सेवा: ${label}`,
-    `परिसर: ${area}${order.pincode ? ` (${order.pincode})` : ""}`,
+    `परिसर: ${area} (नेमके location टीमकडून पडताळून दिले जाईल)`,
     `पेमेंट: ${payoutText}, काम पूर्ण झाल्यावर ग्राहकाच्या पुष्टीनंतर २४ तासांत.`,
-    `ग्राहकाचे पेमेंट आमच्याकडे पडताळले गेले आहे.`,
-    `काम घ्यायचे असल्यास या नंबरवर उत्तर द्या.`,
+    "काम घ्यायचे असल्यास या नंबरवर उत्तर द्या.",
   ].join("\n");
   return sendWaToSmartProviders(env, label, text);
 }
