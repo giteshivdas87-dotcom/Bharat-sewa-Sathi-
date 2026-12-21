@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>संदेश पाठवा | भारत सेवा साथी</title>
+<style>
+:root{--bg:#e8ecee;--card:#fff;--ink:#1c2428;--mut:#5d6b73;--line:#cdd5da;--pri:#0f4c5c;--wa:#1f9d55;--sms:#2563a8;--call:#c2570c}
+@media(prefers-color-scheme:dark){:root{--bg:#161b1e;--card:#20272b;--ink:#eaeef0;--mut:#9aa8b0;--line:#34414a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans Devanagari",system-ui,sans-serif;padding:12px;max-width:560px;margin:auto}
+h1{font-size:20px;margin:6px 0 12px}
+h2{font-size:16px;margin:0 0 8px}
+section{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:12px}
+label{display:block;font-size:14px;color:var(--mut);margin:8px 0 3px}
+input,select,textarea{width:100%;font:inherit;color:inherit;background:transparent;border:1px solid var(--line);border-radius:6px;padding:9px}
+textarea{min-height:110px}
+button{font:inherit;border:0;border-radius:6px;padding:9px 12px;color:#fff;background:var(--pri);cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #e0a100;outline-offset:2px}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.p{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding:10px 0}
+.p:first-child{border-top:0}
+.n{font-weight:600}.m{font-size:13px;color:var(--mut)}
+.b{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.b a,.b button{padding:8px 11px;border-radius:6px;color:#fff;text-decoration:none;font-size:15px}
+.wa{background:var(--wa)}.sm{background:var(--sms)}.cl{background:var(--call)}
+.x{background:transparent!important;color:var(--mut)!important;border:1px solid var(--line)!important}
+.tabs{display:flex;gap:6px;margin-bottom:8px}.tabs button{background:transparent;color:var(--ink);border:1px solid var(--line);flex:1;padding:7px}
+.tabs button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.note{font-size:13px;color:var(--mut)}
+</style>
+</head>
+<body>
+<h1>संदेश पाठवा</h1>
+
+<section>
+<label for="key">Admin Key (ADMIN_API_KEY)</label>
+<div class="row"><input id="key" type="password" autocomplete="off" placeholder="एकदा टाका"><button id="login" type="button" style="flex:0 0 auto">उघडा</button></div>
+<p class="note" id="st"></p>
+</section>
+
+<section>
+<h2>१. संदेश लिहा</h2>
+<label for="type">संदेशाचा प्रकार</label>
+<select id="type">
+<option value="order">ऑर्डरची माहिती</option>
+<option value="work">कामाची सूचना</option>
+<option value="ad">जाहिरात</option>
+</select>
+<label for="msg">संदेश ({नाव} लिहिल्यास त्या जागी व्यक्तीचे नाव येईल)</label>
+<textarea id="msg"></textarea>
+<label for="media">Audio / Video लिंक (ऐच्छिक)</label>
+<input id="media" type="url" placeholder="https://...">
+<p class="note">Audio/video Supabase Storage मध्ये चढवून त्याची public लिंक येथे टाका. ती संदेशाच्या शेवटी जोडली जाईल.</p>
+<p><button id="all" type="button" style="background:var(--wa)">सर्व Smartphone वाल्यांना WhatsApp पाठवा (आपोआप)</button></p>
+<p class="note" id="bs"></p>
+<button id="share" type="button">जाहिरात WhatsApp गटात शेअर करा</button>
+</section>
+
+<section>
+<h2>२. व्यक्ती जोडा</h2>
+<div class="row">
+<div><label for="nm">नाव</label><input id="nm" placeholder="उदा. रमेश गवंडी"></div>
+<div><label for="ph">मोबाईल नंबर</label><input id="ph" inputmode="numeric" maxlength="10" placeholder="10 अंकी"></div>
+</div>
+<div class="row">
+<div><label for="pt">फोन प्रकार</label><select id="pt"><option value="smart">Smartphone</option><option value="basic">साधा मोबाईल</option></select></div>
+<div><label for="ct">वर्ग</label><select id="ct"><option>गवंडी</option><option>कंत्राटदार</option><option>इतर</option></select></div>
+</div>
+<p><button id="add" type="button">यादीत जोडा</button></p>
+</section>
+
+<section>
+<h2>३. यादी आणि पाठवा</h2>
+<div class="tabs" id="tabs">
+<button type="button" data-f="all" class="on">सर्व</button>
+<button type="button" data-f="smart">Smartphone</button>
+<button type="button" data-f="basic">साधा</button>
+</div>
+<div id="list"></div>
+</section>
+
+<script>
+var T={
+order:"नमस्कार {नाव}, भारत सेवा साथी कडून तुमच्यासाठी नवीन ऑर्डर आली आहे. कृपया तपशील पहा आणि कळवा.",
+work:"नमस्कार {नाव}, उद्याच्या कामाची सूचना: वेळेवर साइटवर पोहोचा आणि साहित्य तपासा. काही अडचण असल्यास कळवा.",
+ad:"नमस्कार {नाव}, भारत सेवा साथी वर प्लंबर, इलेक्ट्रिशियन आणि बांधकामाची कामे मिळतात. तुमचे काम वाढवण्यासाठी आमच्याशी जोडा."
+};
+var $=function(i){return document.getElementById(i)};
+var API="https://bharat-sewa-sathi.giteshivdas87.workers.dev",filter="all",people=[];
+function key(){return $("key").value.trim()}
+function api(path,opt){
+ opt=opt||{};opt.headers={"Authorization":"Bearer "+key(),"Content-Type":"application/json"};
+ return fetch(API+path,opt).then(function(r){return r.json().then(function(j){j._s=r.status;return j})});
+}
+function load(){
+ $("st").textContent="यादी आणत आहे...";
+ api("/api/admin/contacts").then(function(j){
+  if(!j.ok){$("st").textContent=(j._s==401?"Key चुकीची आहे.":"त्रुटी: "+(j.error||j._s));return}
+  try{localStorage.setItem("bss_key",key())}catch(e){}
+  people=(j.contacts||[]).map(function(c){return{id:c.id,name:c.name,phone:c.phone,type:c.phone_type,cat:c.category}});
+  $("st").textContent="जोडले: "+people.length+" व्यक्ती";render();
+ }).catch(function(){$("st").textContent="Worker शी संपर्क झाला नाही."});
+}
+function setTpl(){$("msg").value=T[$("type").value]}
+function txt(p){
+ var t=$("msg").value.split("{नाव}").join(p.name),l=$("media").value.trim();
+ return l?t+"\n"+l:t;
+}
+function esc(s){var d=document.createElement("div");d.textContent=
