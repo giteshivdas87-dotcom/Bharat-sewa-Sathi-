@@ -79,6 +79,16 @@ function formatPayoutText(payout) {
   return `₹${n}`;
 }
 
+// notes मधून फक्त कामाचा तपशील काढण्यासाठी.
+// पूर्ण पत्ता आणि पिनकोड कामगाराला जाणार नाही.
+function workDetail(notes) {
+  const parts = String(notes || "").split("|").map((s) => s.trim());
+  const start = parts.findIndex((p) =>
+    ["मिस्त्री", "बिगारी", "महिला बिगारी", "इलेक्ट्रिकल", "प्लंबिंग", "इतर काम"].includes(p)
+  );
+  return start >= 0 ? parts.slice(start).join(" | ") : "";
+}
+
 async function handleCreateBooking(request, env) {
   try {
     const body = await request.json().catch(() => null);
@@ -717,26 +727,34 @@ async function sendWaToSmartProviders(env, categoryLabel, text) {
 async function notifyProviders(env, b) {
   const label = serviceLabel(b.service_category || b.service_type);
   const area = formatAreaOnly(b.location || b.site_address);
+  const detail = workDetail(b.notes);
   const text = [
     `नवीन काम #${String(b.id).slice(0, 8)}`,
     `सेवा: ${label}`,
+    detail ? `काम: ${detail}` : null,
     `परिसर: ${area} (सविस्तर पत्ता पडताळणीनंतर दिला जाईल)`,
-    `अंदाजे पेमेंट: ${formatPayoutText(b.provider_payout)}`,
+    `तुम्हाला मिळतील: ${formatPayoutText(b.provider_payout)}`,
     "काम घ्यायचे असल्यास या नंबरवर उत्तर द्या.",
-  ].join("\n");
+  ]
+    .filter(Boolean)
+    .join("\n");
   return sendWaToSmartProviders(env, label, text);
 }
 
 async function notifyProvidersPaymentVerified(env, order, split) {
   const label = serviceLabel(order.service_category || order.service_type);
   const area = formatAreaOnly(order.location || order.site_address);
+  const detail = workDetail(order.notes);
   const payoutText = formatPayoutText(split ? split.providerPayout : order.provider_payout);
   const text = [
     `पेमेंट पडताळलेले काम #${String(order.id).slice(0, 8)}`,
     `सेवा: ${label}`,
+    detail ? `काम: ${detail}` : null,
     `परिसर: ${area} (नेमके location टीमकडून पडताळून दिले जाईल)`,
-    `पेमेंट: ${payoutText}, काम पूर्ण झाल्यावर ग्राहकाच्या पुष्टीनंतर २४ तासांत.`,
+    `तुम्हाला मिळतील: ${payoutText}, काम पूर्ण झाल्यावर ग्राहकाच्या पुष्टीनंतर २४ तासांत.`,
     "काम घ्यायचे असल्यास या नंबरवर उत्तर द्या.",
-  ].join("\n");
+  ]
+    .filter(Boolean)
+    .join("\n");
   return sendWaToSmartProviders(env, label, text);
 }
