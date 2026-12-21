@@ -643,8 +643,7 @@ async function notifyProviders(env, b) {
     `सेवा: ${label}`,
     `ठिकाण: ${b.location || b.site_address || "-"}${b.pincode ? ` (${b.pincode})` : ""}`,
     `तुमचे पेमेंट: ₹${b.provider_payout || "-"}`,
-    `ग्राहक: ${b.customer_name || "-"} (${b.phone || b.customer_phone || "-"})`,
-    "काम घ्यायचे असल्यास ग्राहकाला कॉल करा.",
+    "काम घ्यायचे असल्यास या नंबरवर उत्तर द्या.",
   ].join("\n");
 
   const tpl = env.WA_TEMPLATE_ORDER || "";
