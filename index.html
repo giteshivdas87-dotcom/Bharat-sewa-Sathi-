@@ -42,6 +42,7 @@ button:disabled{background:#94a3b8}#bssStatus{margin-top:14px;font-weight:700;mi
 <label>किती कामगार?<input type="number" id="workerCount" min="1" max="50" value="1" required /></label>
 <label>किती दिवस?<input type="number" id="workDays" min="1" max="365" value="1" required /></label>
 </div>
+<label>काम किती लांब आहे?<select id="travel"><option value="0">जवळ आहे, वाघोलीतच (प्रवास नाही)</option><option value="100">थोडं लांब आहे (प्रवास ₹100)</option><option value="200">खूप लांब आहे (प्रवास ₹200)</option></select></label>
 <div class="total" id="totalBox">एकूण अंदाजे रक्कम: <span id="totalPreview">₹1,500</span></div>
 <div class="grid">
 <label>तुमचं नाव<input type="text" name="customer_name" required placeholder="पूर्ण नाव" /></label>
@@ -61,13 +62,13 @@ const WORKER_API_URL="https://bharat-sewa-sathi-api.giteshivdas87.workers.dev/ap
 const form=document.getElementById("bssBookingForm"),statusEl=document.getElementById("bssStatus"),submitBtn=document.getElementById("bssSubmitBtn");
 const totalBox=document.getElementById("totalBox"),totalPreview=document.getElementById("totalPreview");
 const sel=()=>document.querySelector('input[name="worker_type"]:checked');
-function total(){const r=Number(sel().dataset.rate)||0,c=Math.max(1,Number(workerCount.value)||1),d=Math.max(1,Number(workDays.value)||1);return r*c*d;}
+function total(){const r=Number(sel().dataset.rate)||0,c=Math.max(1,Number(workerCount.value)||1),d=Math.max(1,Number(workDays.value)||1);return r*c*d+(r>0?Number(travel.value)||0:0);}
 function update(){const t=total();totalBox.style.display=t>0?"block":"none";totalPreview.textContent="₹"+t.toLocaleString("en-IN");}
 form.addEventListener("input",update);form.addEventListener("change",update);update();
 form.addEventListener("submit",async e=>{
 e.preventDefault();submitBtn.disabled=true;statusEl.className="";statusEl.textContent="बुकिंग नोंदवत आहे...";
 const w=sel(),userNotes=notes.value.trim();
-const payload={service_category:w.dataset.cat,customer_name:form.customer_name.value.trim(),phone:form.phone.value.trim(),pincode:form.pincode.value.trim(),location:form.location.value.trim(),estimated_amount:total(),notes:w.value+" | कामगार: "+workerCount.value+" | दिवस: "+workDays.value+(userNotes?" | "+userNotes:"")};
+const payload={service_category:w.dataset.cat,customer_name:form.customer_name.value.trim(),phone:form.phone.value.trim(),pincode:form.pincode.value.trim(),location:form.location.value.trim(),estimated_amount:total(),notes:w.value+" | कामगार: "+workerCount.value+" | दिवस: "+workDays.value+(Number(travel.value)>0?" | प्रवास: ₹"+travel.value:"")+(userNotes?" | "+userNotes:"")};
 try{
 const res=await fetch(WORKER_API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
 const data=await res.json();
