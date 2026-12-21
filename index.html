@@ -1,418 +1,82 @@
 <!DOCTYPE html>
 <html lang="mr">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>भारत सेवा साथी — Bharat Sewa Sathi</title>
-  <style>
-    :root {
-      --bg: #f8fafc;
-      --card: #ffffff;
-      --text: #0f172a;
-      --muted: #475569;
-      --primary: #1d4ed8;
-      --primary-hover: #1e40af;
-      --border: #cbd5e1;
-      --accent-bg: #eff6ff;
-      --accent-text: #1e3a8a;
-      --ok: #15803d;
-      --err: #b91c1c;
-    }
-
-    * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
-    }
-
-    header {
-      background: linear-gradient(135deg, #0f172a 0%, #1d4ed8 100%);
-      color: #ffffff;
-      padding: 28px 16px;
-      text-align: center;
-    }
-    header h1 {
-      margin: 0 0 6px;
-      font-size: 1.75rem;
-    }
-    header p {
-      margin: 0;
-      opacity: 0.92;
-      font-size: 0.98rem;
-    }
-
-    main {
-      max-width: 720px;
-      margin: 24px auto;
-      padding: 0 16px;
-    }
-
-    .service-pills {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 18px;
-    }
-    .pill {
-      padding: 6px 12px;
-      border-radius: 999px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      font-size: 0.88rem;
-      font-weight: 600;
-      color: var(--muted);
-    }
-
-    .bss-card {
-      background: var(--card);
-      border: 1px solid #e2e8f0;
-      border-radius: 14px;
-      padding: 24px;
-      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
-    }
-    .bss-card h2 {
-      margin: 0 0 16px;
-      font-size: 1.25rem;
-    }
-
-    .grid-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-    }
-    @media (max-width: 600px) {
-      .grid-2 { grid-template-columns: 1fr; }
-    }
-
-    label {
-      display: block;
-      margin-bottom: 12px;
-      font-size: 0.9rem;
-      font-weight: 600;
-      color: #334155;
-    }
-    input,
-    select,
-    textarea {
-      display: block;
-      width: 100%;
-      margin-top: 6px;
-      padding: 10px 12px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      font-size: 0.95rem;
-      background: #ffffff;
-      color: var(--text);
-    }
-    input:focus,
-    select:focus,
-    textarea:focus {
-      outline: none;
-      border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.15);
-    }
-
-    #priceHint {
-      margin: -4px 0 12px;
-      font-size: 0.88rem;
-      font-weight: 600;
-      color: var(--accent-text);
-    }
-
-    .bss-commission-preview {
-      margin: 6px 0 14px;
-      padding: 12px 14px;
-      border-radius: 10px;
-      background: var(--accent-bg);
-      color: var(--accent-text);
-      font-size: 0.92rem;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      justify-content: space-between;
-    }
-
-    button[type="submit"] {
-      width: 100%;
-      padding: 13px;
-      border: none;
-      border-radius: 10px;
-      background: var(--primary);
-      color: #ffffff;
-      font-size: 1rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    button[type="submit"]:hover { background: var(--primary-hover); }
-    button:disabled {
-      background: #94a3b8;
-      cursor: not-allowed;
-    }
-
-    #bssStatus {
-      margin-top: 14px;
-      font-size: 0.94rem;
-      font-weight: 600;
-      min-height: 22px;
-      white-space: pre-wrap;
-    }
-    .bss-ok { color: var(--ok); }
-    .bss-err { color: var(--err); }
-
-    footer {
-      max-width: 720px;
-      margin: 28px auto 36px;
-      padding: 0 16px;
-      text-align: center;
-      color: var(--muted);
-      font-size: 0.85rem;
-    }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>भारत सेवा साथी — Bharat Sewa Sathi</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f8fafc;color:#0f172a;line-height:1.5}
+header{background:linear-gradient(135deg,#0f172a,#1d4ed8);color:#fff;padding:28px 16px;text-align:center}
+header h1{margin:0 0 6px;font-size:1.7rem}header p{margin:0;opacity:.92}
+main{max-width:720px;margin:20px auto;padding:0 16px}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:22px;box-shadow:0 4px 16px rgba(15,23,42,.06)}
+.rates{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:14px 0 18px}
+@media(max-width:600px){.rates{grid-template-columns:1fr}}
+.rate{border:2px solid #cbd5e1;border-radius:12px;padding:14px;text-align:center;cursor:pointer;font-weight:700}
+.rate small{display:block;color:#475569}.rate input{width:auto;margin:0 0 6px}
+.rate:has(input:checked){border-color:#1d4ed8;background:#eff6ff}
+label{display:block;margin-bottom:12px;font-weight:600;color:#334155}
+input,select,textarea{display:block;width:100%;margin-top:6px;padding:12px;border:1px solid #cbd5e1;border-radius:8px;font-size:1rem;background:#fff}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:600px){.grid{grid-template-columns:1fr}}
+.total{margin:6px 0 14px;padding:14px;border-radius:10px;background:#eff6ff;color:#1e3a8a;font-weight:700;text-align:center}
+button{width:100%;padding:14px;border:0;border-radius:10px;background:#1d4ed8;color:#fff;font-size:1.05rem;font-weight:700;cursor:pointer}
+button:disabled{background:#94a3b8}#bssStatus{margin-top:14px;font-weight:700;min-height:22px}
+.ok{color:#15803d}.err{color:#b91c1c}footer{text-align:center;color:#475569;font-size:.85rem;margin:28px 16px 36px}
+</style>
 </head>
 <body>
-  <header>
-    <h1>भारत सेवा साथी (Bharat Sewa Sathi)</h1>
-    <p>ऑल-इंडिया सेवा बुकिंग — इलेक्ट्रिकल, पाणी, बांधकाम, सरकारी योजना व इतर सर्व कामे</p>
-  </header>
-
-  <main>
-    <div class="service-pills" aria-label="उपलब्ध सेवा">
-      <span class="pill">इलेक्ट्रिकल</span>
-      <span class="pill">पाणी / प्लंबिंग</span>
-      <span class="pill">बांधकाम</span>
-      <span class="pill">सरकारी योजना</span>
-      <span class="pill">इतर सेवा</span>
-    </div>
-
-    <section id="bss-service-booking" class="bss-card">
-      <h2>नवीन सेवा बुकिंग</h2>
-
-      <form id="bssBookingForm">
-        <div class="grid-2">
-          <label>
-            सेवा प्रकार
-            <select name="service_category" id="serviceCategory" required>
-              <option value="electrical">इलेक्ट्रिकल (Electrical)</option>
-              <option value="water">पाणी पुरवठा / प्लंबिंग (Water)</option>
-              <option value="construction">बांधकाम (Construction)</option>
-              <option value="govt_scheme">सरकारी योजना (Govt Scheme)</option>
-              <option value="other">इतर सर्व सेवा</option>
-            </select>
-          </label>
-
-          <label>
-            विशिष्ट सेवा (Supabase)
-            <select name="service_id" id="serviceId">
-              <option value="">सेवा लोड होत आहेत...</option>
-            </select>
-          </label>
-        </div>
-
-        <p id="priceHint"></p>
-
-        <div class="grid-2">
-          <label>
-            ग्राहकाचे नाव
-            <input type="text" name="customer_name" required placeholder="पूर्ण नाव" />
-          </label>
-
-          <label>
-            मोबाईल नंबर (WhatsApp सह)
-            <input type="tel" name="phone" required pattern="[0-9]{10}" maxlength="10" placeholder="98XXXXXXXX" />
-          </label>
-        </div>
-
-        <div class="grid-2">
-          <label>
-            पिनकोड (६ अंकी)
-            <input type="text" name="pincode" id="pincodeInput" required pattern="[0-9]{6}" maxlength="6" placeholder="उदा. 412207" />
-          </label>
-
-          <label>
-            अंदाजित रक्कम (₹)
-            <input type="number" name="estimated_amount" id="estAmount" min="0" step="50" required placeholder="उदा. 500" />
-          </label>
-        </div>
-
-        <label>
-          राज्य / शहर / पत्ता (All-India)
-          <input type="text" name="location" required placeholder="उदा. वाघोली / लोहगाव, पुणे, महाराष्ट्र" />
-        </label>
-
-        <div class="bss-commission-preview">
-          <span>प्लॅटफॉर्म कमिशन (२०%): <strong id="commissionPreview">₹0</strong></span>
-          <span>प्रोव्हायडर पेआउट: <strong id="payoutPreview">₹0</strong></span>
-        </div>
-
-        <label>
-          कामाचा तपशील
-          <textarea name="notes" rows="3" placeholder="उदा. ३-फेज वायरिंग, टाकी लिकेज, भिंत दुरुस्ती, कागदपत्र मदत"></textarea>
-        </label>
-
-        <button type="submit" id="bssSubmitBtn">बुकिंग सबमिट करा</button>
-        <div id="bssStatus" role="status" aria-live="polite"></div>
-      </form>
-    </section>
-  </main>
-
-  <footer>
-    Bharat Sewa Sathi • सर्व हक्क राखीव
-  </footer>
-
-  <script>
-    const WORKER_API_URL = "https://bharat-sewa-sathi-api.giteshivdas87.workers.dev/api/bookings";
-    const SUPABASE_URL = "YOUR_SUPABASE_URL";
-    const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
-
-    const form = document.getElementById("bssBookingForm");
-    const categoryEl = document.getElementById("serviceCategory");
-    const serviceEl = document.getElementById("serviceId");
-    const priceHintEl = document.getElementById("priceHint");
-    const amtInput = document.getElementById("estAmount");
-    const commPreview = document.getElementById("commissionPreview");
-    const payoutPreview = document.getElementById("payoutPreview");
-    const statusEl = document.getElementById("bssStatus");
-    const submitBtn = document.getElementById("bssSubmitBtn");
-
-    let allServices = [];
-    let currentCommissionRate = 20;
-
-    const updateCommission = () => {
-      const amount = Number(amtInput.value) || 0;
-      const rate = currentCommissionRate / 100;
-      const commission = Math.round(amount * rate * 100) / 100;
-      const payout = Math.round((amount - commission) * 100) / 100;
-      commPreview.textContent = `₹${commission}`;
-      payoutPreview.textContent = `₹${payout}`;
-    };
-
-    function populateServicesForCategory() {
-      const cat = categoryEl.value;
-      serviceEl.innerHTML = '<option value="">पर्यायी — सेवा निवडा</option>';
-      priceHintEl.textContent = "";
-
-      const matches = allServices.filter((s) => {
-        const n = (s.name || "").toLowerCase();
-        if (cat === "construction") return n.includes("construction") || n.includes("masonry") || n.includes("painting");
-        if (cat === "electrical") return n.includes("electrical");
-        if (cat === "water") return n.includes("water") || n.includes("plumbing") || n.includes("pump");
-        if (cat === "govt_scheme") return n.includes("government");
-        return n.includes("other") || (!n.includes("construction") && !n.includes("masonry") && !n.includes("painting") && !n.includes("electrical") && !n.includes("water") && !n.includes("plumbing") && !n.includes("pump") && !n.includes("government"));
-      });
-
-      matches.forEach((s) => {
-        const opt = document.createElement("option");
-        opt.value = s.id;
-        opt.textContent = s.name;
-        opt.dataset.price = s.price;
-        opt.dataset.commission = s.commission_percent ?? 20;
-        serviceEl.appendChild(opt);
-      });
-    }
-
-    async function loadServices() {
-      if (!SUPABASE_URL.startsWith("http") || SUPABASE_ANON_KEY === "YOUR_SUPABASE_ANON_KEY") {
-        serviceEl.innerHTML = '<option value="">Supabase की नंतर जोडा</option>';
-        return;
-      }
-
-      try {
-        const res = await fetch(
-          `${SUPABASE_URL}/rest/v1/services?active=eq.true&select=id,name,price,commission_percent`,
-          {
-            headers: {
-              apikey: SUPABASE_ANON_KEY,
-              Authorization: `Bearer ${SUPABASE_ANON_KEY}`
-            }
-          }
-        );
-        if (!res.ok) throw new Error("सेवा लोड झाल्या नाहीत");
-        allServices = await res.json();
-        populateServicesForCategory();
-      } catch {
-        serviceEl.innerHTML = '<option value="">सेवा लोड करता आल्या नाहीत</option>';
-      }
-    }
-
-    categoryEl.addEventListener("change", () => {
-      populateServicesForCategory();
-      currentCommissionRate = 20;
-      updateCommission();
-    });
-
-    serviceEl.addEventListener("change", () => {
-      const opt = serviceEl.selectedOptions[0];
-      if (!opt || !opt.value) {
-        priceHintEl.textContent = "";
-        currentCommissionRate = 20;
-        updateCommission();
-        return;
-      }
-
-      const price = Number(opt.dataset.price || 0);
-      currentCommissionRate = Number(opt.dataset.commission || 20);
-
-      if (price <= 1) {
-        priceHintEl.textContent = `दर: साईट व्हिजिटनंतर निश्चित होईल (कमिशन ${currentCommissionRate}%)`;
-      } else {
-        priceHintEl.textContent = `अंदाजे दर: ₹${price} (कमिशन ${currentCommissionRate}%)`;
-        if (!amtInput.value) amtInput.value = price;
-      }
-      updateCommission();
-    });
-
-    amtInput.addEventListener("input", updateCommission);
-    updateCommission();
-
-    async function sendBooking(payload) {
-      submitBtn.disabled = true;
-      statusEl.className = "";
-      statusEl.textContent = "बुकिंग नोंदवले जात आहे...";
-
-      try {
-        const res = await fetch(WORKER_API_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-        });
-
-        const data = await res.json();
-        if (!res.ok) {
-          throw new Error(
-            data.details
-              ? `${data.error} (HTTP ${data.status || res.status}): ${data.details}`
-              : (data.error || "सबमिट करताना त्रुटी आली.")
-          );
-        }
-
-        statusEl.className = "bss-ok";
-        statusEl.textContent =
-          `बुकिंग यशस्वी! ऑर्डर ID: #${data.booking_id} | कमिशन (${currentCommissionRate}%): ₹${data.commission_amount} | पेआउट: ₹${data.provider_payout}`;
-        form.reset();
-        populateServicesForCategory();
-        currentCommissionRate = 20;
-        updateCommission();
-      } catch (err) {
-        statusEl.className = "bss-err";
-        statusEl.textContent = `त्रुटी: ${err.message}`;
-      } finally {
-        submitBtn.disabled = false;
-      }
-    }
-
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const payload = Object.fromEntries(new FormData(form).entries());
-      payload.estimated_amount = Number(payload.estimated_amount);
-      if (!payload.service_id) delete payload.service_id;
-      await sendBooking(payload);
-    });
-
-    loadServices();
-  </script>
+<header><h1>भारत सेवा साथी</h1><p>वाघोली, पुणे — मिस्त्री व बिगारी कामासाठी बुकिंग</p></header>
+<main><section class="card"><h2>कामगार बुकिंग</h2>
+<form id="bssBookingForm">
+<strong>कोणता कामगार पाहिजे?</strong>
+<div class="rates">
+<label class="rate"><input type="radio" name="worker_type" value="मिस्त्री" data-rate="1200" data-cat="construction" checked />मिस्त्री<small>₹1,200 / दिवस</small></label>
+<label class="rate"><input type="radio" name="worker_type" value="बिगारी" data-rate="900" data-cat="construction" />बिगारी<small>₹900 / दिवस</small></label>
+<label class="rate"><input type="radio" name="worker_type" value="महिला बिगारी" data-rate="800" data-cat="construction" />महिला बिगारी<small>₹700–800 / दिवस</small></label>
+<label class="rate"><input type="radio" name="worker_type" value="इलेक्ट्रिकल" data-rate="0" data-cat="electrical" />इलेक्ट्रिकल<small>दर काम पाहून</small></label>
+<label class="rate"><input type="radio" name="worker_type" value="प्लंबिंग" data-rate="0" data-cat="water" />प्लंबिंग<small>दर काम पाहून</small></label>
+<label class="rate"><input type="radio" name="worker_type" value="इतर काम" data-rate="0" data-cat="other" />इतर काम<small>दर काम पाहून</small></label>
+</div>
+<div class="grid">
+<label>किती कामगार?<input type="number" id="workerCount" min="1" max="50" value="1" required /></label>
+<label>किती दिवस?<input type="number" id="workDays" min="1" max="365" value="1" required /></label>
+</div>
+<div class="total" id="totalBox">एकूण अंदाजे रक्कम: <span id="totalPreview">₹1,200</span></div>
+<div class="grid">
+<label>तुमचं नाव<input type="text" name="customer_name" required placeholder="पूर्ण नाव" /></label>
+<label>मोबाईल नंबर (WhatsApp)<input type="tel" name="phone" required pattern="[0-9]{10}" maxlength="10" inputmode="numeric" placeholder="98XXXXXXXX" /></label>
+</div>
+<div class="grid">
+<label>पिनकोड<input type="text" name="pincode" required pattern="[0-9]{6}" maxlength="6" inputmode="numeric" placeholder="उदा. 412207" /></label>
+<label>कामाचा पत्ता / परिसर<input type="text" name="location" required placeholder="उदा. बकोरी रोड, वाघोली, पुणे" /></label>
+</div>
+<label>कामाचा तपशील<textarea name="notes" id="notes" rows="3" placeholder="उदा. भिंत बांधायची आहे, प्लास्टर करायचं आहे"></textarea></label>
+<button type="submit" id="bssSubmitBtn">बुकिंग करा</button>
+<div id="bssStatus" role="status" aria-live="polite"></div>
+</form></section></main>
+<footer>Bharat Sewa Sathi • वाघोली, पुणे</footer>
+<script>
+const WORKER_API_URL="https://bharat-sewa-sathi-api.giteshivdas87.workers.dev/api/bookings";
+const form=document.getElementById("bssBookingForm"),statusEl=document.getElementById("bssStatus"),submitBtn=document.getElementById("bssSubmitBtn");
+const totalBox=document.getElementById("totalBox"),totalPreview=document.getElementById("totalPreview");
+const sel=()=>document.querySelector('input[name="worker_type"]:checked');
+function total(){const r=Number(sel().dataset.rate)||0,c=Math.max(1,Number(workerCount.value)||1),d=Math.max(1,Number(workDays.value)||1);return r*c*d;}
+function update(){const t=total();totalBox.style.display=t>0?"block":"none";totalPreview.textContent="₹"+t.toLocaleString("en-IN");}
+form.addEventListener("input",update);form.addEventListener("change",update);update();
+form.addEventListener("submit",async e=>{
+e.preventDefault();submitBtn.disabled=true;statusEl.className="";statusEl.textContent="बुकिंग नोंदवत आहे...";
+const w=sel(),userNotes=notes.value.trim();
+const payload={service_category:w.dataset.cat,customer_name:form.customer_name.value.trim(),phone:form.phone.value.trim(),pincode:form.pincode.value.trim(),location:form.location.value.trim(),estimated_amount:total(),notes:w.value+" | कामगार: "+workerCount.value+" | दिवस: "+workDays.value+(userNotes?" | "+userNotes:"")};
+try{
+const res=await fetch(WORKER_API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+const data=await res.json();
+if(!res.ok)throw new Error(data.error||"बुकिंग होऊ शकलं नाही. पुन्हा प्रयत्न करा.");
+statusEl.className="ok";statusEl.textContent="बुकिंग झालं! ऑर्डर नंबर: #"+data.booking_id+" — आम्ही फोन करून खात्री करू.";
+form.reset();document.querySelector('input[name="worker_type"][value="मिस्त्री"]').checked=true;update();
+}catch(err){statusEl.className="err";statusEl.textContent="त्रुटी: "+err.message;}
+finally{submitBtn.disabled=false;}
+});
+</script>
 </body>
 </html>
