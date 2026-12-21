@@ -51,12 +51,26 @@ export default {
   },
 };
 
-function calcSplit(amount) {
+function travelFromNotes(notes) {
+  const m = String(notes || "").match(/प्रवास:\s*₹\s*(\d+)/);
+  return m ? Number(m[1]) : 0;
+}
+
+function calcSplit(amount, travel) {
   const total = Math.round((Number(amount) || 0) * 100) / 100;
+  const travelAmount = Math.min(Math.max(Number(travel) || 0, 0), total);
+  const workAmount = total - travelAmount;
   const commissionRate = 0.2;
-  const commissionAmount = Math.round(total * commissionRate * 100) / 100;
-  const providerPayout = Math.round((total - commissionAmount) * 100) / 100;
-  return { total, commissionRate, commissionAmount, providerPayout };
+  const commissionAmount = Math.round(workAmount * commissionRate * 100) / 100;
+  const providerPayout = Math.round((workAmount - commissionAmount + travelAmount) * 100) / 100;
+  return { total, travelAmount, commissionRate, commissionAmount, providerPayout };
+}
+
+function payoutTextWithTravel(payout, travel) {
+  const t = Number(travel) || 0;
+  const base = Number(payout) - t;
+  if (t > 0 && base > 0) return `₹${base} + प्रवास ₹${t} = ₹${payout}`;
+  return formatPayoutText(payout);
 }
 
 function normalizeWaPhone(raw) {
@@ -130,7 +144,7 @@ async function handleCreateBooking(request, env) {
       return json({ error: "Supabase secrets कॉन्फिगर केलेले नाहीत." }, 500);
     }
 
-    const split = calcSplit(estimatedAmount);
+    const split = calcSplit(estimatedAmount, travelFromNotes(notes));
     const combinedNotes = [
       `ठिकाण: ${location}`,
       pincode ? `पिनकोड: ${pincode}` : null,
@@ -296,7 +310,7 @@ async function handleVerifyPaid(request, env) {
       Number(body.total_amount) > 0
         ? Number(body.total_amount)
         : Number(existing.total_amount || existing.amount || existing.estimated_amount || 0);
-    const split = calcSplit(baseAmount);
+    const split = calcSplit(baseAmount, travelFromNotes(existing.notes));
 
     const patchRes = await fetch(
       `${supabaseUrl}/rest/v1/${bookingsTable}?id=eq.${encodeURIComponent(existing.id)}`,
@@ -650,7 +664,7 @@ async function handleOrderNotify(request, env) {
   }
   const order = rows[0];
   const isPaid = order.payment_status === "paid" || order.status === "paid";
-  const split = calcSplit(order.total_amount || order.estimated_amount || 0);
+  const split = calcSplit(order.total_amount || order.estimated_amount || 0, travelFromNotes(order.notes));
   const r = isPaid
     ? await notifyProvidersPaymentVerified(env, order, split)
     : await notifyProviders(env, order);
@@ -733,7 +747,7 @@ async function notifyProviders(env, b) {
     `सेवा: ${label}`,
     detail ? `काम: ${detail}` : null,
     `परिसर: ${area} (सविस्तर पत्ता पडताळणीनंतर दिला जाईल)`,
-    `तुम्हाला मिळतील: ${formatPayoutText(b.provider_payout)}`,
+    `तुम्हाला मिळतील: ${payoutTextWithTravel(b.provider_payout, travelFromNotes(b.notes))}`,
     "काम घ्यायचे असल्यास या नंबरवर उत्तर द्या.",
   ]
     .filter(Boolean)
@@ -745,7 +759,7 @@ async function notifyProvidersPaymentVerified(env, order, split) {
   const label = serviceLabel(order.service_category || order.service_type);
   const area = formatAreaOnly(order.location || order.site_address);
   const detail = workDetail(order.notes);
-  const payoutText = formatPayoutText(split ? split.providerPayout : order.provider_payout);
+  const payoutText = payoutTextWithTravel(split ? split.providerPayout : order.provider_payout, travelFromNotes(order.notes));
   const text = [
     `पेमेंट पडताळलेले काम #${String(order.id).slice(0, 8)}`,
     `सेवा: ${label}`,
