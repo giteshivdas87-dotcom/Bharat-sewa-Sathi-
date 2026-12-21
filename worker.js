@@ -84,8 +84,7 @@ function formatPayoutText(payout) {
 function workDetail(notes) {
   const parts = String(notes || "").split("|").map((s) => s.trim());
   const start = parts.findIndex((p) =>
-    /^(मिस्त्री|बिगारी|महिला बिगारी)(:|$)/.test(p) ||
-    ["इलेक्ट्रिकल", "प्लंबिंग", "इतर काम"].includes(p)
+    ["मिस्त्री", "बिगारी", "महिला बिगारी", "इलेक्ट्रिकल", "प्लंबिंग", "इतर काम"].includes(p)
   );
   return start >= 0 ? parts.slice(start).join(" | ") : "";
 }
