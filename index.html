@@ -2,10 +2,11 @@
 <html lang="mr"><head><meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>भारत सेवा साथी — Bharat Sewa Sathi</title>
-<style>body{font-family:sans-serif;margin:0;background:#fff7ed}header{background:#ea580c;color:#fff;padding:24px;text-align:center}main{padding:16px;max-width:600px;margin:auto}.card{background:#fff;border-radius:14px;padding:16px;margin:12px 0;box-shadow:0 2px 8px #0002}button{width:100%;padding:14px;margin:8px 0;border:0;border-radius:10px;background:#16a34a;color:#fff;font-size:18px}input,select{width:100%;padding:12px;margin:6px 0;box-sizing:border-box;border:1px solid #ccc;border-radius:8px}</style></head>
+<style>body{font-family:sans-serif;margin:0;background:#fff7ed}header{background:#ea580c;color:#fff;padding:24px;text-align:center}main{padding:16px;max-width:600px;margin:auto}.card{background:#fff;border-radius:14px;padding:16px;margin:12px 0;box-shadow:0 2px 8px #0002}button{width:100%;padding:14px;margin:8px 0;border:0;border-radius:10px;background:#16a34a;color:#fff;font-size:18px}input,select{width:100%;padding:12px;margin:6px 0;box-sizing:border-box;border:1px solid #ccc;border-radius:8px}.note{background:#fef3c7;border:1px solid #f59e0b;border-radius:10px;padding:12px;font-weight:bold}</style></head>
 <body><header><h1>भारत सेवा साथी</h1><p>मिस्त्री • बिगारी • कामगार सेवा</p></header>
 <main>
-<div class="card"><h2>दर</h2><p><b>मिस्त्री:</b> ₹1200 / दिवस</p><p><b>बिगारी:</b> ₹900 / दिवस</p><p><b>जोडी:</b> ₹2100 / दिवस</p></div>
+<div class="card"><h2>दर</h2><p><b>मिस्त्री:</b> ₹1200 / दिवस</p><p><b>बिगारी:</b> ₹900 / दिवस</p><p><b>जोडी:</b> ₹2100 / दिवस</p>
+<p class="note">टीप: येण्या-जाण्याचा खर्च (बस/ऑटो भाडं) ग्राहकाकडून वेगळा घेतला जाईल.</p></div>
 <div class="card"><h2>कामगार मागवा</h2>
 <input id="n" placeholder="तुमचं नाव"><input id="p" placeholder="मोबाईल नंबर" type="tel">
 <input id="a" placeholder="एरिया / पत्ता">
@@ -19,6 +20,6 @@
 <button onclick="r()">नोंदणी पाठवा</button></div>
 </main>
 <script>
-function s(){var m="मला कामगार हवा आहे.\nनाव:"+n.value+"\nफोन:"+p.value+"\nएरिया:"+a.value+"\nकाम:"+w.value+"\nप्रकार:"+t.value;window.open("https://wa.me/919545161987?text="+encodeURIComponent(m))}
+function s(){var m="मला कामगार हवा आहे.\nनाव:"+n.value+"\nफोन:"+p.value+"\nएरिया:"+a.value+"\nकाम:"+w.value+"\nप्रकार:"+t.value+"\nटीप: येण्या-जाण्याचा खर्च ग्राहकाकडून वेगळा.";window.open("https://wa.me/919545161987?text="+encodeURIComponent(m))}
 function r(){var m="कामगार नोंदणी.\nनाव:"+wn.value+"\nफोन:"+wp.value+"\nएरिया:"+wa.value+"\nप्रकार:"+wt.value;window.open("https://wa.me/919545161987?text="+encodeURIComponent(m))}
 </script></body></html>
