@@ -7,15 +7,19 @@
 <main>
 <div class="card"><h2>बुकिंग करा</h2>
 <select id="work"><option>मिस्त्री</option><option>बिगारी</option><option>मिस्त्री + बिगारी</option><option>सिक्युरिटी गार्ड</option><option>इलेक्ट्रिकल</option><option>पाणी / प्लंबिंग</option><option>इतर काम</option></select>
-<input id="name" placeholder="तुमचं नाव"/>
+<input id="custname" placeholder="तुमचं नाव"/>
 <input id="phone" placeholder="मोबाईल नंबर" type="tel"/>
 <input id="place" placeholder="कामाची जागा - पुणे"/>
-<button onclick="book()">बुकिंग पाठवा</button><p id="msg"></p></div>
+<button onclick="book()">बुकिंग पाठवा</button></div>
 <div class="card"><h2>नियम</h2><p>कामगार आमच्यामार्फतच घ्यावा. थेट नंबर घेऊन काम देऊ नये.</p></div>
 </main>
 <script>
 function book(){
- let t="भारत सेवा साथी बुकिंग%0Aकाम: "+encodeURIComponent(work.value)+"%0Aनाव: "+encodeURIComponent(name.value)+"%0Aनंबर: "+encodeURIComponent(phone.value)+"%0Aजागा: "+encodeURIComponent(place.value);
+ let w=document.getElementById("work").value;
+ let n=document.getElementById("custname").value;
+ let p=document.getElementById("phone").value;
+ let a=document.getElementById("place").value;
+ let t="भारत सेवा साथी बुकिंग%0Aकाम: "+encodeURIComponent(w)+"%0Aनाव: "+encodeURIComponent(n)+"%0Aनंबर: "+encodeURIComponent(p)+"%0Aजागा: "+encodeURIComponent(a);
  location.href="https://wa.me/919545161987?text="+t;
 }
 </script></body></html>
