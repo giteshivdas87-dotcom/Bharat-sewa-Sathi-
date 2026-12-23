@@ -1,15 +1,24 @@
 <!DOCTYPE html>
 <html lang="mr"><head><meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>भारत सेवा साथी</title>
-<style>body{font-family:sans-serif;margin:0;background:#fff7ed}header{background:#ea580c;color:#fff;padding:24px;text-align:center}main{padding:16px}.card{background:#fff;border-radius:14px;padding:16px;margin:12px 0}button{width:100%;padding:14px;border:0;border-radius:10px;background:#16a34a;color:#fff;font-size:18px}input,select{width:100%;padding:12px;margin:6px 0;box-sizing:border-box}</style></head>
-<body><header><h1>भारत सेवा साथी</h1><p>मिस्त्री • बिगारी</p></header>
-<main><div class="card"><p><b>मिस्त्री:</b> ₹1200 / दिवस</p><p><b>बिगारी:</b> ₹900 / दिवस</p></div>
+<title>भारत सेवा साथी — Bharat Sewa Sathi</title>
+<style>body{font-family:sans-serif;margin:0;background:#fff7ed}header{background:#ea580c;color:#fff;padding:24px;text-align:center}main{padding:16px;max-width:600px;margin:auto}.card{background:#fff;border-radius:14px;padding:16px;margin:12px 0;box-shadow:0 2px 8px #0002}button{width:100%;padding:14px;margin:8px 0;border:0;border-radius:10px;background:#16a34a;color:#fff;font-size:18px}input,select{width:100%;padding:12px;margin:6px 0;box-sizing:border-box;border:1px solid #ccc;border-radius:8px}</style></head>
+<body><header><h1>भारत सेवा साथी</h1><p>मिस्त्री • बिगारी • कामगार सेवा</p></header>
+<main>
+<div class="card"><h2>दर</h2><p><b>मिस्त्री:</b> ₹1200 / दिवस</p><p><b>बिगारी:</b> ₹900 / दिवस</p><p><b>जोडी:</b> ₹2100 / दिवस</p></div>
 <div class="card"><h2>कामगार मागवा</h2>
-<input id="n" placeholder="तुमचं नाव"><input id="p" placeholder="मोबाईल नंबर">
-<input id="a" placeholder="एरिया">
-<select id="w"><option>बांधकाम</option><option>इलेक्ट्रिकल</option><option>पाणी / प्लंबिंग</option><option>इतर</option></select>
-<select id="t"><option>मिस्त्री ₹1200</option><option>बिगारी ₹900</option><option>जोडी</option></select>
-<button onclick="s()">WhatsApp वर पाठवा</button></div></main>
-<script>function s(){var m="मला कामगार हवा आहे. नाव:"+n.value+" फोन:"+p.value+" एरिया:"+a.value+" काम:"+w.value+" प्रकार:"+t.value;window.open("https://wa.me/919545161987?text="+encodeURIComponent(m))}</script>
-</body></html>
+<input id="n" placeholder="तुमचं नाव"><input id="p" placeholder="मोबाईल नंबर" type="tel">
+<input id="a" placeholder="एरिया / पत्ता">
+<select id="w"><option>बांधकाम</option><option>इलेक्ट्रिकल</option><option>पाणी / प्लंबिंग</option><option>सरकारी योजना</option><option>सरकारी काम</option><option>इतर</option></select>
+<select id="t"><option>मिस्त्री ₹1200</option><option>बिगारी ₹900</option><option>जोडी ₹2100</option></select>
+<button onclick="s()">WhatsApp वर पाठवा</button></div>
+<div class="card"><h2>कामगार नोंदणी</h2>
+<input id="wn" placeholder="कामगाराचं नाव"><input id="wp" placeholder="मोबाईल नंबर" type="tel">
+<input id="wa" placeholder="एरिया">
+<select id="wt"><option>मिस्त्री</option><option>बिगारी</option><option>इलेक्ट्रिशियन</option><option>प्लंबर</option><option>इतर</option></select>
+<button onclick="r()">नोंदणी पाठवा</button></div>
+</main>
+<script>
+function s(){var m="मला कामगार हवा आहे.\nनाव:"+n.value+"\nफोन:"+p.value+"\nएरिया:"+a.value+"\nकाम:"+w.value+"\nप्रकार:"+t.value;window.open("https://wa.me/919545161987?text="+encodeURIComponent(m))}
+function r(){var m="कामगार नोंदणी.\nनाव:"+wn.value+"\nफोन:"+wp.value+"\nएरिया:"+wa.value+"\nप्रकार:"+wt.value;window.open("https://wa.me/919545161987?text="+encodeURIComponent(m))}
+</script></body></html>
