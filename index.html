@@ -2,7 +2,7 @@
 <html lang="mr"><head><meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>भारत सेवा साथी — Bharat Sewa Sathi</title>
-<style>body{font-family:sans-serif;margin:16px}select,input,button{width:100%;padding:14px;margin:8px 0;font-size:18px}button{background:#0a7a42;color:#fff;border:0;border-radius:8px}</style>
+<style>body{font-family:sans-serif;margin:16px}select,input,button{width:100%;padding:14px;margin:8px 0;font-size:18px;box-sizing:border-box}button{background:#0a7a42;color:#fff;border:0;border-radius:8px}</style>
 </head><body>
 <h2>भारत सेवा साथी</h2>
 <p>मिस्त्री ₹1200 | बिगारी ₹900 | गार्ड / हाऊसकीपिंग / जोडपी उपलब्ध</p>
@@ -19,14 +19,16 @@
 <option value="other">इतर</option>
 </select>
 <input id="name" placeholder="तुमचे नाव">
-<input id="phone" placeholder="मोबाईल नंबर" type="tel">
+<input id="phone" placeholder="मोबाईल नंबर" type="tel" maxlength="10">
 <input id="area" placeholder="एरिया / ठिकाण">
+<input id="pincode" placeholder="पिनकोड" type="tel" maxlength="6">
 <button onclick="send()">कामासाठी पाठवा</button>
 <p id="msg"></p>
 <script>
+const labels={construction:"मिस्त्री",security:"सिक्युरिटी गार्ड",housekeeping:"हाऊसकीपिंग",jodpi:"जोडपी",electrical:"इलेक्ट्रिकल",water:"प्लंबिंग",govt_scheme:"इतर काम",government:"इतर काम",other:"इतर काम"};
 async function send(){
- const data={category:category.value,name:name.value,phone:phone.value,area:area.value};
- const r=await fetch('/api/lead',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
- msg.textContent=r.ok?'झालं भाऊ, आम्ही कॉल करू.':'परत प्रयत्न करा';
+ const data={service_category:category.value,customer_name:name.value,phone:phone.value,location:area.value,pincode:pincode.value,notes:labels[category.value],estimated_amount:0};
+ const r=await fetch('/api/bookings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+ msg.textContent=r.ok?'झालं, आम्ही कॉल करू.':'परत प्रयत्न करा, नाव, 10 अंकी नंबर आणि ठिकाण भरा';
 }
 </script></body></html>
