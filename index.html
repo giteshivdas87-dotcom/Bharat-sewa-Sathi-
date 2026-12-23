@@ -14,9 +14,8 @@
 <div class="card"><h2>नियम</h2><p>कामगार आमच्यामार्फतच घ्यावा. थेट नंबर घेऊन काम देऊ नये.</p></div>
 </main>
 <script>
-async function book(){
- const data={work:work.value,name:name.value,phone:phone.value,place:place.value};
- msg.textContent="पाठवत आहे...";
- try{let r=await fetch("/api/bookings",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});msg.textContent=r.ok?"झालं भाऊ, बुकिंग आलं. आम्ही फोन करू.":"झालं नाही, पुन्हा प्रयत्न करा."}catch(e){msg.textContent="नेट नाही, पुन्हा प्रयत्न करा."}
+function book(){
+ let t="भारत सेवा साथी बुकिंग%0Aकाम: "+encodeURIComponent(work.value)+"%0Aनाव: "+encodeURIComponent(name.value)+"%0Aनंबर: "+encodeURIComponent(phone.value)+"%0Aजागा: "+encodeURIComponent(place.value);
+ location.href="https://wa.me/919545161987?text="+t;
 }
 </script></body></html>
