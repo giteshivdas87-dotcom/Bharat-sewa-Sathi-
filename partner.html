@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="mr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>डिलिव्हरी पार्टनर व्हा | भारत सेवा साथी</title>
+<style>
+:root{--bg:#fff;--fg:#17261f;--g:#0b6b45;--b:#8aa598;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#101a15;--fg:#eaf3ee;--g:#1d8a5d;--b:#4d6b5c;color-scheme:dark}}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.6 system-ui,sans-serif}
+main{max-width:440px;margin:auto;padding:20px}
+h1{font-size:1.6rem;margin:0 0 4px;border-bottom:4px solid var(--g);padding-bottom:8px}
+label{display:block;margin-top:14px}
+input,select,button{box-sizing:border-box;width:100%;padding:12px;font:inherit;border:1px solid var(--b);border-radius:8px;background:var(--bg);color:var(--fg)}
+button{margin-top:20px;background:var(--g);color:#fff;border:0;font-weight:700}
+a{color:inherit}
+</style></head><body><main>
+<h1>डिलिव्हरी पार्टनर व्हा</h1>
+<p>वाघोली भागात किराणा आणि भाजीपाला पोहोचवा. नोंदणी फी नाही.</p>
+<form id="f">
+<label>पूर्ण नाव<input name="name" required minlength="2" maxlength="80"></label>
+<label>मोबाईल (10 अंक)<input name="mobile" type="tel" inputmode="numeric" required pattern="[6-9][0-9]{9}" maxlength="10"></label>
+<label>तुमचा भाग<input name="area" required minlength="2" maxlength="120"></label>
+<label>वाहन<select name="vehicle"><option>दुचाकी</option><option>सायकल</option><option>तीनचाकी</option></select></label>
+<label>उपलब्ध वेळ<select name="available_time"><option>सकाळ</option><option>दुपार</option><option>संध्याकाळ</option><option>पूर्ण दिवस</option></select></label>
+<label><input type="checkbox" required style="width:auto"> ही माहिती कामासाठी संपर्क करायला वापरण्यास माझी संमती आहे.</label>
+<button>अर्ज पाठवा</button>
+</form>
+<p id="m" role="status"></p>
+<p><a href="privacy.html">गोपनीयता धोरण</a></p>
+</main><script>
+const URL_="https://cnsvyhupuiydqqjlymbe.supabase.co/rest/v1/delivery_partners",KEY="sb_publishable_TFx-alYKPps6EsXUoPFdhw_0_Jk8nNt";
+f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector("button");b.disabled=true;m.textContent="पाठवत आहे…";
+try{const r=await fetch(URL_,{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify(Object.fromEntries(new FormData(f)))});
+if(!r.ok)throw 0;f.reset();m.textContent="अर्ज पाठवला. आम्ही फोन करू.";}
+catch{m.textContent="अर्ज गेला नाही. इंटरनेट तपासून पुन्हा पाठवा.";}
+b.disabled=false;};
+</script></body></html>
