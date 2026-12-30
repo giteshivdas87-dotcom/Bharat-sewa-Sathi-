@@ -1,0 +1,29 @@
+<!doctype html><html lang="mr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>डिलिव्हरी ऑर्डर | भारत सेवा साथी</title>
+<style>:root{--bg:#fff;--fg:#17261f;--g:#0b6b45;--b:#8aa598;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#101a15;--fg:#eaf3ee;--g:#1d8a5d;--b:#4d6b5c;color-scheme:dark}}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.6 system-ui,sans-serif}main{max-width:440px;margin:auto;padding:20px}
+h1{font-size:1.4rem;border-bottom:4px solid var(--g)}input,select,button{box-sizing:border-box;width:100%;padding:12px;margin-top:8px;font:inherit;border:1px solid var(--b);border-radius:8px;background:var(--bg);color:var(--fg)}
+input[type=checkbox]{width:auto}button{background:var(--g);color:#fff;border:0;font-weight:700}</style></head><body><main>
+<h1>भारत सेवा साथी डिलिव्हरी</h1>
+<form id="f">
+<input name="customer_name" placeholder="तुमचे नाव" required minlength="2" maxlength="60">
+<input name="customer_phone" type="tel" placeholder="मोबाईल नंबर" required pattern="[6-9][0-9]{9}">
+<input name="items" placeholder="काय आणायचे? (उदा. भाजी, किराणा)" required minlength="2" maxlength="150">
+<input name="pickup" placeholder="कुठून घ्यायचे (पूर्ण पत्ता)" required minlength="2" maxlength="200">
+<input name="pickup_area" placeholder="घेण्याचा भाग (उदा. खराडी)" required minlength="2" maxlength="60">
+<input name="drop_address" placeholder="कुठे द्यायचे (पूर्ण पत्ता)" required minlength="2" maxlength="200">
+<input name="drop_area" placeholder="देण्याचा भाग" required minlength="2" maxlength="60">
+<select name="slab" required><option value="">अंतर निवडा</option><option value="1">1 km पर्यंत: ₹30</option><option value="2">1-2 km: ₹40</option><option value="4">2-4 km: ₹55</option></select>
+<label><input type="checkbox" name="heavy" value="true"> जड सामान (+₹15)</label>
+<button id="btn">ऑर्डर द्या</button>
+</form><p id="msg" role="status"></p></main>
+<script>
+const URL_="https://cnsvyhupuiydqqjlymbe.supabase.co/rest/v1/rpc/place_delivery_order",KEY="sb_publishable_TFx-alYKPps6EsXUoPFdhw_0_Jk8nNt";
+f.onsubmit=async e=>{e.preventDefault();btn.disabled=true;msg.textContent="पाठवत आहे...";
+try{const r=await fetch(URL_,{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify({d:Object.fromEntries(new FormData(f))})});
+if(!r.ok)throw 0;const x=await r.json();
+if(x.error)msg.textContent=x.error=="limit"?"सध्या जास्त ऑर्डर आहेत. थोड्या वेळाने प्रयत्न करा.":"माहिती पुन्हा तपासा.";
+else{f.reset();msg.textContent=`ऑर्डर #${x.id} मिळाली. डिलिव्हरी शुल्क ₹${x.charge}.`}}
+catch{msg.textContent="इंटरनेट तपासा आणि पुन्हा प्रयत्न करा."}
+btn.disabled=false};
+</script></body></html>
