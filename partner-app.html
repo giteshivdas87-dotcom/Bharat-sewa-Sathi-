@@ -1,0 +1,21 @@
+<!doctype html><html lang="mr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>साथी पार्टनर</title><style>:root{--bg:#fff;--fg:#17261f;--g:#0b6b45;--b:#8aa598;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#101a15;--fg:#eaf3ee;--g:#1d8a5d;--b:#4d6b5c;color-scheme:dark}}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.6 system-ui,sans-serif}main{max-width:440px;margin:auto;padding:20px}
+h1{font-size:1.5rem;border-bottom:4px solid var(--g)}input,button{box-sizing:border-box;width:100%;padding:12px;margin-top:8px;font:inherit;border:1px solid var(--b);border-radius:8px;background:var(--bg);color:var(--fg)}
+button{background:var(--g);color:#fff;border:0;font-weight:700}article{border-left:5px solid var(--g);padding:4px 12px;margin:14px 0}[hidden]{display:none}a{color:inherit}</style></head><body><main><h1>साथी पार्टनर</h1><form id="login"><input id="m" type="tel" placeholder="मोबाईल नंबर" required pattern="[6-9][0-9]{9}"><input id="p" type="password" inputmode="numeric" placeholder="६ अंकी PIN" required pattern="[0-9]{6}"><button>आत या</button></form><p><a href="partner.html">नवीन पार्टनर? अर्ज करा</a></p><div id="app" hidden></div><p id="msg" role="status"></p></main><script>const API="https://cnsvyhupuiydqqjlymbe.supabase.co/rest/v1/rpc/",KEY="sb_publishable_TFx-alYKPps6EsXUoPFdhw_0_Jk8nNt";
+const $=i=>document.getElementById(i),esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+async function rpc(f,b){const r=await fetch(API+f,{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify(b)});if(!r.ok)throw 0;return r.json()}
+let cred,on,busy;
+const next={accepted:"सामान घेतलं",picked:"रस्त्यात आहे",on_way:"पोहोचवलं"},now={accepted:"स्वीकारली",picked:"सामान घेतलं",on_way:"रस्त्यात"};
+async function call(act="list",oid=null,val=null){if(busy)return;busy=1;
+try{const d=await rpc("partner_app",{...cred,act,oid,val});
+if(d.error){cred=null;$("app").hidden=true;$("login").hidden=false;$("msg").textContent="नंबर किंवा PIN चुकीचा आहे, किंवा अजून मंजुरी नाही. ५ वेळा चुकल्यास १५ मिनिटे थांबा.";return}
+on=d.online;$("login").hidden=true;$("app").hidden=false;
+$("msg").textContent=d.ok?"":"हे झालं नाही. ऑर्डर कदाचित दुसऱ्याने घेतली.";
+$("app").innerHTML=`<p>नमस्कार ${esc(d.name)}</p><button data-a="online">${on?"तुम्ही ऑनलाइन आहात (बंद करा)":"तुम्ही ऑफलाइन आहात (सुरू करा)"}</button><p>पूर्ण ऑर्डर: ${d.done}, कमाई: ₹${d.earned}</p>
+<h2>माझं काम</h2>${d.mine.map(o=>`<article><b>#${o.id} ${now[o.status]}, ₹${o.payout}</b><br>सामान: ${esc(o.items)}<br>घ्या: ${esc(o.pickup)}<br>द्या: ${esc(o.drop_address)}<br>${esc(o.customer_name)}: <a href="tel:${esc(o.customer_phone)}">${esc(o.customer_phone)}</a><button data-a="next" data-id="${o.id}" data-v="${o.status}">${next[o.status]}</button></article>`).join("")||"<p>सध्या काम नाही.</p>"}
+<h2>नवीन ऑर्डर</h2>${d.open.map(o=>`<article><b>₹${o.payout}</b><br>${esc(o.pickup_area)} ते ${esc(o.drop_area)}<br>${esc(o.items)}<button data-a="accept" data-id="${o.id}">स्वीकार</button></article>`).join("")||(on?"<p>अजून ऑर्डर नाही.</p>":"<p>ऑर्डर पाहण्यासाठी ऑनलाइन व्हा.</p>")}`}
+catch{$("msg").textContent="इंटरनेट तपासा आणि पुन्हा प्रयत्न करा."}finally{busy=0}}
+$("login").onsubmit=e=>{e.preventDefault();cred={m:$("m").value,p:$("p").value};call()};
+$("app").onclick=e=>{const b=e.target.closest("button");if(b)call(b.dataset.a,b.dataset.id||null,b.dataset.a=="online"?String(!on):b.dataset.v||null)};
+setInterval(()=>{if(cred&&!document.hidden)call()},20000);</script></body></html>
